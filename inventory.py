@@ -58,6 +58,7 @@ ACTIVITIES = {
     "roulette":       ("Spin the calming-activity roulette", 0, ["spin", "roulette"]),
     "roulette_morning": ("Roulette with the morning reflections list", 0, ["morning", "reflections"]),
     "roulette_physical_care": ("Roulette with the physical care list", 0, ["physical", "care", "physicalcare"]),
+    "roulette_fruit": ("Roulette with the fruit list", 0, ["fruit", "fruits"]),
     "clock_check":    ("Checking the clock / alarm", 0, ["clock", "alarm"]),
     "travel_log":     ("Travel log", 0, ["travel", "journey"]),
     "protein_breakfast": ("Protein breakfast", 0, ["proteinbreakfast"]),
@@ -309,7 +310,24 @@ Mobility routines and daily stretching, 1
 Breathing and relaxation routines, 1
 Recovery days and physical rest, 1"""
 # roulette modes that copy a list, wait, then open the site: activity -> the list it copies
-ROULETTE_COPY_LISTS = {"roulette_morning": ROULETTE_MORNING_CLIPBOARD, "roulette_physical_care": ROULETTE_PHYSICAL_CARE}
+ROULETTE_FRUITS = """Guava$ https://blinkit.com/dc/vegetables-fruits/fresh-fruits/, 1
+Pomegranate$ https://blinkit.com/prn/pomegranate/prid/317559, 1
+Papaya$ https://blinkit.com/prn/fresh-papaya-600-g/prid/323617, 1
+Banana$ https://blinkit.com/cn/vegetables-fruits/fruits/cid/1487/1503, 1
+Orange$ https://blinkit.com/dc/vegetables-fruits/fresh-fruits/, 1
+Kiwi$ https://blinkit.com/dc/vegetables-fruits/fresh-fruits/, 1
+Apple$ https://blinkit.com/dc/vegetables-fruits/fresh-fruits/, 1
+Sweet Lime (Mosambi)$ https://blinkit.com/cn/fresh-fruits/cid/14/1503, 1
+Grapes$ https://blinkit.com/dc/vegetables-fruits/fresh-fruits/, 1
+Avocado$ https://blinkit.com/dc/vegetables-fruits/fresh-fruits/, 1"""
+ROULETTE_COPY_LISTS = {"roulette_morning": ROULETTE_MORNING_CLIPBOARD, "roulette_physical_care": ROULETTE_PHYSICAL_CARE,
+                       "roulette_fruit": ROULETTE_FRUITS}
+
+# launching one of these also opens a companion app, copies a roulette list and opens the roulette a second later,
+# and shows a reminder card (train trips: fruits get forgotten)
+LAUNCH_EXTRAS = {
+    "railone": {"opens": "swiggy", "roulette": "roulette_fruit", "nudge": "Travelling by train? Order fruits for the journey."},
+}
 ROULETTE_COPY_ACTIVITIES = list(ROULETTE_COPY_LISTS)
 
 # streaming (OTT) apps: when the real length of a session is unknown, assume this long instead of the default 20 min
@@ -390,6 +408,7 @@ APPS = {
     "ajio": (["ajio"], "https://www.ajio.com/", "shopping", ["shopping"]),
     "blinkit": (["blinkit"], "https://blinkit.com/", "shopping", ["shopping"]),
     "swiggy": (["swiggy"], "https://www.swiggy.com/", "shopping", ["shopping"]),
+    "zomato": (["zomato"], "https://www.zomato.com/", "shopping", ["shopping"]),
     "pinterest": (["pinterest"], "https://www.pinterest.com/", "shopping", ["shopping"]),
     # --- calming apps / sites ---
     "spotify": (["spotify"], "https://open.spotify.com/", "calm_music", ["calm_music", "nature_sounds", "audiobook", "sleep_audio"]),
@@ -427,6 +446,7 @@ APPS = {
     "play store": (["google play store", "play store", "playstore"], "https://play.google.com/store/apps", "shopping", ["shopping"]),
     "app store": (["apple app store", "app store", "appstore"], "https://apps.apple.com/", "shopping", ["shopping"]),
     "cal ai": (["cal ai", "calai", "calorie tracker"], "https://www.calai.app/", "utility_task", ["utility_task"]),
+    "zepp": (["zepp", "amazfit"], "https://www.zepp.com/", "utility_task", ["utility_task"]),
     # --- phone built-ins (dummy: a web page can't open native apps, so these only log) ---
     "phone": (["phone", "dialer", "call"], "", "utility_task", ["utility_task"]),
     "contacts": (["contacts"], "", "utility_task", ["utility_task"]),
@@ -455,7 +475,7 @@ APPS = {
     "paytm": (["paytm"], "https://paytm.com/", "utility_task", ["utility_task"]),
     "rapido": (["rapido"], "https://rapido.bike/", "utility_task", ["utility_task"]),
     "google maps": (["google maps", "maps"], "https://www.google.com/maps", "utility_task", ["utility_task"]),
-    "roulette": (["roulette"], ROULETTE_URL, "roulette", ["roulette", "roulette_morning", "roulette_physical_care"]),
+    "roulette": (["roulette"], ROULETTE_URL, "roulette", ["roulette", "roulette_morning", "roulette_physical_care", "roulette_fruit"]),
     # --- dummy launches (no url: nothing opens, the event is just logged) ---
     "sleep": (["going to sleep", "go to sleep", "sleep", "bed"], "", "going_to_sleep", ["going_to_sleep"]),
     "back to work": (["going back to work", "back to work", "work"], "", "back_to_work", ["back_to_work"]),
@@ -492,6 +512,7 @@ if __name__ == "__main__":  # regenerate web/inventory.json
         "urlOverrides": {f"{a}|{b}": u for (a, b), u in URL_OVERRIDES.items()},
         "roulette": {"url": ROULETTE_URL, "clipboard": ROULETTE_CLIPBOARD, "morning": ROULETTE_MORNING_CLIPBOARD,
                      "delayMs": int(ROULETTE_DELAY_S * 1000), "copyActivities": ROULETTE_COPY_ACTIVITIES, "copyLists": ROULETTE_COPY_LISTS},
+        "launchExtras": LAUNCH_EXTRAS,
         "doomscroll": {"activities": DOOMSCROLL_ACTIVITIES, "streak": DOOMSCROLL_STREAK},
         "nightMult": NIGHT_MULT,
         "sessionDefaultMin": {app: OTT_DEFAULT_SESSION_MIN for app in OTT_APPS},

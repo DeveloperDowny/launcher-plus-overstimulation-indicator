@@ -17,7 +17,7 @@ from typing import List, Optional
 
 import typer
 
-from inventory import (ACTIVITIES, APPS, DOOMSCROLL_ACTIVITIES, DOOMSCROLL_STREAK, NIGHT_MULT, ROULETTE_CLIPBOARD, ROULETTE_COPY_LISTS, ROULETTE_DELAY_S,
+from inventory import (ACTIVITIES, APPS, DOOMSCROLL_ACTIVITIES, DOOMSCROLL_STREAK, NIGHT_MULT, ROULETTE_CLIPBOARD, ROULETTE_COPY_LISTS, ROULETTE_DELAY_S, LAUNCH_EXTRAS,
                        ROULETTE_MORNING_CLIPBOARD, ROULETTE_URL,
                        URL_OVERRIDES)
 
@@ -160,13 +160,17 @@ def copy_to_clipboard(text: str) -> bool:
     return False
 
 
+COPY_MODE_NAMES = {"roulette_morning": "Morning reflections", "roulette_physical_care": "Physical care",
+                   "roulette_fruit": "Fruits for the train"}
+
+
 def roulette_copy_mode(act_id: str) -> None:
-    """A roulette mode that copies its own list (morning reflections, physical care), waits a second, opens the roulette."""
+    """A roulette mode that copies its own list (morning reflections, physical care, fruits), waits a second, opens the roulette."""
     text = ROULETTE_COPY_LISTS[act_id]
     copied = copy_to_clipboard(text)
     time.sleep(ROULETTE_DELAY_S)
     webbrowser.open(ROULETTE_URL)
-    name = "Physical care" if act_id == "roulette_physical_care" else "Morning reflections"
+    name = COPY_MODE_NAMES.get(act_id, "Roulette")
     typer.echo(typer.style(f"{name}. Opening the roulette", fg="green", bold=True)
                + (" (list copied to clipboard)." if copied else "; couldn't copy, paste this list:\n" + text))
 
@@ -271,6 +275,9 @@ def do_open(s: dict, text: str) -> None:
     morning_mode = act_id in ROULETTE_COPY_LISTS  # roulette copy modes copy their list, wait, then open (below)
     if url and not morning_mode:  # dummy launches (sleep, back to work) have no url and only log
         webbrowser.open(url)
+    extra = LAUNCH_EXTRAS.get(app_key)  # RailOne also opens Swiggy, then the fruit roulette (below)
+    if extra and APPS[extra["opens"]][1]:
+        webbrowser.open(APPS[extra["opens"]][1])
 
     s["level"] = max(0.0, min(100.0, level_before + points))
     # back-to-back doomscroll launches; any other launch (or a break) restarts the count
@@ -284,6 +291,9 @@ def do_open(s: dict, text: str) -> None:
     typer.echo(f"Level now:\n  {status_line(s['level'], s)}")
     if morning_mode:
         roulette_copy_mode(act_id)
+    elif extra:
+        typer.echo(typer.style(extra["nudge"], fg="yellow", bold=True))
+        roulette_copy_mode(extra["roulette"])
     else:
         maybe_roulette(level_before, s["level"], doomscrolling, first_of_day, site_open=app_key == "roulette")
 
