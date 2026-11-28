@@ -4,7 +4,7 @@
 // A day is a wake day: 4 AM to 4 AM local time (the same boundary the launcher uses for "first launch of the day").
 const $ = (id) => document.getElementById(id);
 const C = window.CONFIG || { SUPABASE_URL: "", SUPABASE_KEY: "", USER_IDS: [] };
-const ANALYSIS_VERSION = "3"; // 2: times always 12-hour (older saves are shown fine but flagged for a redo)
+const ANALYSIS_VERSION = "4"; // 4: time in apps counts real apps only (measured vs assumed); office work from Back to work
 const MIN = 60000, HOUR = 60 * MIN, DAY = 24 * HOUR;
 const BANDS = [[25, "calm"], [50, "steady"], [75, "loaded"], [100, "frayed"]];
 const BAND_NAMES = BANDS.map((b) => b[1]);
@@ -156,6 +156,10 @@ function analyze(dayRows, day) {
       endedBy: r.ended_by, weight: r.weight || 0, refund: +r.glance_refund || 0, levelStart: r.level_before, levelEnd: r.level_after,
       points: +r.points_added || 0 };
   });
+  // "time in apps" is time in apps with a link: not Back to work, meals, walks or other log-only launches.
+  // A session whose end was never seen counts its assumed default length: kept apart from measured time.
+  const isApp = (app) => !!(INV && INV.apps[app] && INV.apps[app].url);
+  const appSessions = sessions.filter((x) => isApp(x.app));
   for (const o of opens) {
     const s = sessions.find((x) => x.app === o.app && Math.abs(x.start - o.t) <= 2000);
     o.session = s ? { minutes: s.minutes, endedBy: s.endedBy, refund: s.refund } : null;
@@ -196,7 +200,7 @@ function analyze(dayRows, day) {
   const slot = (t) => Math.max(0, Math.min(23, Math.floor((t - start) / HOUR)));
   for (const o of counted) { const h = byHour[slot(o.t)]; h.launches++; h.net += o.points; if (o.points > 0) h.added += o.points; else h.removed += o.points; }
   for (const r of rows) if (r.level_after != null) { const h = byHour[slot(r.t)]; h.peak = Math.max(h.peak ?? 0, r.level_after); }
-  for (const s of sessions) byHour[slot(s.start)].minutes += s.minutes;
+  for (const s of appSessions) if (s.endedBy !== "default") byHour[slot(s.start)].minutes += s.minutes;
 
   // by app
   const apps = new Map();
@@ -205,7 +209,10 @@ function analyze(dayRows, day) {
     const a = apps.get(o.app); a.launches++; a.net += o.points;
     if (!o.session && o.activity !== "going_to_sleep") a.noSession++;
   }
-  for (const s of sessions) if (apps.has(s.app)) apps.get(s.app).minutes += s.minutes;
+  for (const s of appSessions) if (apps.has(s.app)) {
+    const a = apps.get(s.app);
+    if (s.endedBy === "default") a.assumed = (a.assumed || 0) + s.minutes; else a.minutes += s.minutes;
+  }
   const byApp = [...apps.values()].sort((a, b) => b.net - a.net || b.launches - a.launches);
 
   const dims = dimsOf(opens);
@@ -218,7 +225,10 @@ function analyze(dayRows, day) {
     removed: r1(sum(counted.filter((o) => o.points < 0), (o) => o.points)),
     glance: r1(sum(sessions, (x) => x.refund)),
     bands: Object.fromEntries(BAND_NAMES.map((b) => [b, opens.filter((o) => o.band === b).length])),
-    peak, timeInApps: r1(sum(sessions, (x) => x.minutes)),
+    peak, timeInApps: r1(sum(appSessions.filter((x) => x.endedBy !== "default"), (x) => x.minutes)),
+    timeInAppsAssumed: r1(sum(appSessions.filter((x) => x.endedBy === "default"), (x) => x.minutes)),
+    assumedSessions: appSessions.filter((x) => x.endedBy === "default").length,
+    work: officeWork(rows, opens, now, inProgress),
     manualBreaks: rests.filter((r) => r.kind === "break_end").length,
     idleBreaks: autoBreaks.length, idleCapped: autoBreaks.filter((r) => r.capped).length,
     checkins: feels.length, checkinGap: feels.length ? r1(mean(feels.map((f) => Math.abs(f.gap)))) : null,
@@ -232,6 +242,26 @@ function analyze(dayRows, day) {
   out.moments = keyMoments(out);
   out.problems = loggingProblems(out, { identical, dupSessions, dupNudgeRows, rows });
   return out;
+}
+
+// Office work: each "Back to work" runs until your next action (a launch, break, check-in or chip),
+// since the phone wasn't used in between. If you answered "how long?", that answer counts. A gap of
+// 5+ hours (or no next action) can't be told apart from leaving work, so it counts the logged default.
+function officeWork(rows, opens, now, inProgress) {
+  const actions = rows.filter((r) => ["open", "break", "feel", "context"].includes(r.event)).map((r) => r.t);
+  const blocks = [];
+  for (const o of opens.filter((x) => x.activity === "back_to_work")) {
+    const next = actions.find((t) => t > o.t), s = o.session;
+    let minutes, kind;
+    if (s && s.endedBy === "answered") { minutes = s.minutes; kind = "answered"; }
+    else if (next && next - o.t < 300 * MIN) { minutes = (next - o.t) / MIN; kind = "measured"; }
+    else if (!next && inProgress) { minutes = Math.min(now - o.t, 300 * MIN) / MIN; kind = "ongoing"; }
+    else { minutes = s ? s.minutes : 20; kind = "assumed"; }
+    blocks.push({ start: o.t, end: o.t + minutes * MIN, minutes: r1(minutes), kind });
+  }
+  if (!blocks.length) return null;
+  return { start: blocks[0].start, end: blocks[blocks.length - 1].end, minutes: r1(sum(blocks, (b) => b.minutes)), blocks,
+    assumed: r1(sum(blocks.filter((b) => b.kind === "assumed"), (b) => b.minutes)) };
 }
 
 function keyMoments(a) {
@@ -313,6 +343,8 @@ function takeaways(a, cmp) {
     else runStart = null;
   }
   if (best && best[1] - best[0] >= 2 * HOUR) t.push(`Calm stretch: from ${fmtT(best[0])} to ${fmtT(best[1])} the level stayed at or under 50.`);
+  if (s.work) t.push(`Office work: ${fmtMin(s.work.minutes)} between ${fmtT(s.work.start)} and ${fmtT(s.work.end)}, in ${s.work.blocks.length} Back to work block${s.work.blocks.length > 1 ? "s" : ""}${s.work.assumed ? ` (${fmtMin(s.work.assumed)} of it assumed)` : ""}.`);
+  if (s.timeInAppsAssumed) t.push(`Time in apps: ${fmtMin(s.timeInApps)} measured. Another ${fmtMin(s.timeInAppsAssumed)} is assumed: ${s.assumedSessions} session${s.assumedSessions > 1 ? "s" : ""} where you didn't come back to the launcher, so each counts its default length (20 min, 45 for streaming).`);
   if (s.glance > 0 && s.added > 0) t.push(`${s.glance} points (${Math.round((100 * s.glance) / s.added)}% of those added) came back as glance refunds: many launches were quick looks of under 10 seconds.`);
   const late = a.launches.filter((o) => lateNight(o.t) && o.t > a.start + 12 * HOUR && o.activity !== "back_to_work");
   const lateNet = sum(late, (o) => o.points);
@@ -339,7 +371,7 @@ function takeaways(a, cmp) {
 // ---------- comparison targets (computed live from events) ----------
 const numbers = (a) => ({ launches: a.summary.launches, net: a.summary.net, added: a.summary.added, removed: a.summary.removed,
   glance: a.summary.glance, effective: a.summary.effective, peakLevel: a.summary.peak ? a.summary.peak.level : null,
-  timeInApps: a.summary.timeInApps, frayed: a.summary.bands.frayed, idleBreaks: a.summary.idleBreaks,
+  timeInApps: a.summary.timeInApps, officeMin: a.summary.work ? a.summary.work.minutes : 0, frayed: a.summary.bands.frayed, idleBreaks: a.summary.idleBreaks,
   manualBreaks: a.summary.manualBreaks, checkins: a.summary.checkins, dimsDone: a.summary.dimsDone,
   frayedMin: a.bandMinutes.frayed, loadedMin: a.bandMinutes.loaded, steadyMin: a.bandMinutes.steady, calmMin: a.bandMinutes.calm });
 const analyzedCache = new Map();
@@ -409,7 +441,13 @@ function renderTiles(a, cmp) {
   tile("Net launch points", s.net, `${s.added} added · ${Math.abs(s.removed)} removed`, c && c.net);
   tile("After glance refunds", s.effective, `${s.glance} refunded`, c && c.effective);
   tile("Peak level", s.peak ? s.peak.level : "–", s.peak ? `${fmtT(s.peak.t)} · ${bandOf(s.peak.level)}` : "", c && c.peakLevel);
-  tile("Time in apps", fmtMin(s.timeInApps), "", c && c.timeInApps, fmtMin);
+  const v4 = A.version >= "4"; // older saves don't have these; redo the day to see them
+  tile("Time in apps", fmtMin(s.timeInApps), !v4 ? "Redo analysis: counted Back to work and assumed time"
+    : s.timeInAppsAssumed ? `measured · + ${fmtMin(s.timeInAppsAssumed)} assumed (${s.assumedSessions} session${s.assumedSessions > 1 ? "s" : ""} whose end wasn't seen)` : "measured", c && c.timeInApps, fmtMin);
+  const w = s.work;
+  tile("Office work", w ? fmtMin(w.minutes) : "–", !v4 ? "Redo analysis to see" : w ? `${w.blocks.length} Back to work block${w.blocks.length > 1 ? "s" : ""}${w.assumed ? ` · ${fmtMin(w.assumed)} assumed` : ""}` : "No Back to work logged", c && c.officeMin, fmtMin);
+  tile("Work started", w ? fmtT(w.start) : "–", w ? "first Back to work" : "");
+  tile("Work ended", w ? fmtT(w.end) : "–", w ? (w.blocks[w.blocks.length - 1].kind === "ongoing" ? "still at work" : "end of the last Back to work") : "");
   tile("Frayed launches", s.bands.frayed, `${s.bands.loaded} loaded · ${s.bands.steady} steady · ${s.bands.calm} calm`, c && c.frayed);
   tile("Idle breaks", s.idleBreaks, `${s.idleCapped} hit the 30-min cap · ${s.manualBreaks} manual`, c && c.idleBreaks);
   tile("Check-ins", s.checkins, s.checkinGap != null ? `mean gap ${s.checkinGap} points` : "none today", c && c.checkins);
@@ -424,7 +462,7 @@ function renderTimeline(a, cmp) {
   const x1 = full ? a.end : Math.min(a.end, Math.max(a.summary.lastUse + 15 * MIN, x0 + 2 * HOUR));
   const hours = (x1 - x0) / HOUR;
   const W = Math.max(wrap.clientWidth || 340, Math.round(hours * 45)), M = { l: 30, r: 58, t: 8, b: 22 };
-  const PH = 230, LANE = 14, H = M.t + PH + 8 + LANE * 2 + 10 + M.b;
+  const PH = 230, LANE = 14, LANES = 3, H = M.t + PH + 8 + LANE * LANES + 10 + M.b;
   const X = (t) => M.l + ((t - x0) / (x1 - x0)) * (W - M.l - M.r), Y = (v) => M.t + PH - (v / 100) * PH;
   const svg = sv("svg", { width: W, height: H, viewBox: `0 0 ${W} ${H}`, role: "img", "aria-label": "Overstimulation level over the day" });
   const defs = sv("defs"); svg.append(defs);
@@ -482,8 +520,10 @@ function renderTimeline(a, cmp) {
   const laneY = M.t + PH + 8;
   svg.append(sv("text", { x: M.l - 4, y: laneY + 10, "text-anchor": "end" }, "app"));
   svg.append(sv("text", { x: M.l - 4, y: laneY + LANE + 12, "text-anchor": "end" }, "rest"));
+  svg.append(sv("text", { x: M.l - 4, y: laneY + LANE * 2 + 12, "text-anchor": "end" }, "work"));
+  const isApp = (app) => !!(INV && INV.apps[app] && INV.apps[app].url);
   for (const s of a.sessions) {
-    if (s.end < x0 || s.start > x1) continue;
+    if (s.end < x0 || s.start > x1 || !isApp(s.app)) continue;
     svg.append(sv("rect", { x: X(Math.max(s.start, x0)), y: laneY, width: Math.max(2, X(Math.min(s.end, x1)) - X(Math.max(s.start, x0))),
       height: LANE - 3, rx: 2, fill: kindColor(s.weight), "fill-opacity": 0.85 }));
   }
@@ -494,10 +534,17 @@ function renderTimeline(a, cmp) {
     svg.append(sv("rect", { x: xa, y, width: Math.max(2, X(Math.min(r.t, x1)) - xa), height: LANE - 3, rx: 2, fill: "var(--calm)", "fill-opacity": 0.25 }));
     svg.append(sv("rect", { x: xa, y, width: Math.max(2, X(Math.min(rc, x1)) - xa), height: LANE - 3, rx: 2, fill: "var(--calm)", "fill-opacity": 0.8 }));
   }
+  const work = a.summary.work ? a.summary.work.blocks : [];
+  for (const b of work) {
+    if (b.end < x0 || b.start > x1) continue;
+    const xa = X(Math.max(b.start, x0));
+    svg.append(sv("rect", { x: xa, y: laneY + LANE * 2 + 1, width: Math.max(2, X(Math.min(b.end, x1)) - xa), height: LANE - 3, rx: 2,
+      fill: "var(--work)", "fill-opacity": b.kind === "assumed" ? 0.35 : 0.85 }));
+  }
   // hover layer: crosshair + one tooltip
-  const cross = sv("line", { y1: M.t, y2: laneY + LANE * 2, stroke: "var(--ink-2)", "stroke-width": 1, visibility: "hidden" });
+  const cross = sv("line", { y1: M.t, y2: laneY + LANE * LANES, stroke: "var(--ink-2)", "stroke-width": 1, visibility: "hidden" });
   svg.append(cross);
-  const hit = sv("rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: laneY + LANE * 2 - M.t, fill: "transparent" });
+  const hit = sv("rect", { x: M.l, y: M.t, width: W - M.l - M.r, height: laneY + LANE * LANES - M.t, fill: "transparent" });
   svg.append(hit);
   const onMove = (e) => {
     const r = svg.getBoundingClientRect(), px = e.clientX - r.left, py = e.clientY - r.top;
@@ -511,8 +558,10 @@ function renderTimeline(a, cmp) {
       if (lv != null) tipLine(box, `${Math.round(lv)}`, `level · ${bandOf(lv)}`, "var(--ink)");
       if (cmpPts) { const cv = levelAt(cmpPts, t); if (cv != null) tipLine(box, `${Math.round(cv)}`, `level · ${cmp.short}`, "var(--ink-2)"); }
       if (inLanes) {
-        const s = a.sessions.find((x) => t >= x.start - MIN && t <= x.end + MIN);
-        if (s) { const d = el("div", { class: "ln" }); d.append(el("div", { class: "big" }, `${s.app} · ${fmtMin(s.minutes)}`), el("div", { class: "t" }, `${fmtT(s.start)}–${fmtT(s.end)} · ended by ${s.endedBy}${s.refund ? ` · glance refund ${s.refund}` : ""}`)); box.append(d); }
+        const s = a.sessions.find((x) => isApp(x.app) && t >= x.start - MIN && t <= x.end + MIN);
+        const wb = work.find((x) => t >= x.start && t <= x.end);
+        if (wb) { const d = el("div", { class: "ln" }); d.append(el("div", { class: "big" }, `Office work · ${fmtMin(wb.minutes)}`), el("div", { class: "t" }, `${fmtT(wb.start)}–${fmtT(wb.end)} · ${wb.kind}`)); box.append(d); }
+        if (s) { const d = el("div", { class: "ln" }); d.append(el("div", { class: "big" }, `${s.app} · ${fmtMin(s.minutes)}`), el("div", { class: "t" }, `${fmtT(s.start)}–${fmtT(s.end)} · ${s.endedBy === "default" ? "assumed length (the end wasn't seen)" : `ended by ${s.endedBy}`}${s.refund ? ` · glance refund ${s.refund}` : ""}`)); box.append(d); }
         const rr = a.rests.find((x) => t >= x.t - x.minutes * MIN && t <= x.t);
         if (rr) { const d = el("div", { class: "ln" }); d.append(el("div", { class: "big" }, `${rr.kind === "auto_break" ? "Idle break" : rr.kind === "wake" ? "Sleep" : "Break"} · ${fmtMin(rr.minutes)}`), el("div", { class: "t" }, `${rr.credited != null ? `${fmtMin(rr.credited)} credited${rr.capped ? " (capped)" : ""} · ` : ""}level ${rr.before} → ${rr.after}`)); box.append(d); }
       }
@@ -536,6 +585,7 @@ function renderTimeline(a, cmp) {
   const mk = (w, txt) => { const c = el("span", { class: "chip" }); const s = sv("svg", { width: 12, height: 12 }); s.append(sv("path", { d: markerPath(w, 6, 6, 5), fill: kindColor(w) })); c.append(s, txt); lg.append(c); };
   mk(1, "stimulating launch"); mk(-1, "calming"); mk(0, "neutral / log");
   if (cmpPts) { const c = el("span", { class: "chip" }); const k = el("span", { class: "key" }); k.style.borderTop = "2px dashed var(--ink-2)"; k.style.height = "0"; c.append(k, cmp.short); lg.append(c); }
+  { const c = el("span", { class: "chip" }); const s2 = el("span", { class: "sw" }); s2.style.background = "var(--work)"; c.append(s2, "office work (Back to work)"); lg.append(c); }
   const n = el("span", { class: "chip" }); const ns = el("span", { class: "sw" }); ns.style.background = "var(--night)"; ns.style.outline = "1px solid var(--ring)"; n.append(ns, "late night ×1.5"); lg.append(n);
   // table view of every launch
   const tb = el("table"); const hd = el("tr");
@@ -638,7 +688,8 @@ function renderApps(a) {
     bar.style.cssText = `height:10px;border-radius:0 4px 4px 0;width:${Math.max(2, (100 * Math.abs(x.net)) / max)}%;background:${x.net > 0 ? "var(--added)" : x.net < 0 ? "var(--removed)" : "var(--neutral)"}`;
     tdBar.append(bar);
     tr.append(el("td", {}, x.app), tdBar, el("td", { class: "n" }, signed(x.net)), el("td", { class: "n" }, String(x.launches)),
-      el("td", { class: "n" }, x.minutes ? fmtMin(x.minutes) : x.noSession ? "not logged" : "~0"));
+      el("td", { class: "n" }, (x.minutes ? fmtMin(x.minutes) : x.assumed ? "" : x.noSession ? "not logged" : "~0")
+        + (x.assumed ? `${x.minutes ? " + " : ""}${fmtMin(x.assumed)} assumed` : "")));
     tb.append(tr);
   }
   box.append(tb);
@@ -713,7 +764,7 @@ function renderCompare(a, cmp) {
   if (!cmp) return;
   const s = numbers(a), c = cmp.summary;
   const rows = [["Launches", "launches"], ["Net launch points", "net"], ["Points added", "added"], ["Points removed", "removed"], ["Glance refunds", "glance"],
-    ["After refunds", "effective"], ["Peak level", "peakLevel"], ["Time in apps (min)", "timeInApps"], ["Frayed launches", "frayed"],
+    ["After refunds", "effective"], ["Peak level", "peakLevel"], ["Time in apps (min)", "timeInApps"], ["Office work (min)", "officeMin"], ["Frayed launches", "frayed"],
     ["Minutes frayed", "frayedMin"], ["Minutes loaded", "loadedMin"], ["Idle breaks", "idleBreaks"], ["Manual breaks", "manualBreaks"], ["Check-ins", "checkins"], ["Dimensions done", "dimsDone"]];
   const tb = el("table"), hd = el("tr");
   for (const h of ["", fmtDay(a.day), cmp.short, "Difference"]) hd.append(el("th", h ? { class: "n" } : {}, h));
