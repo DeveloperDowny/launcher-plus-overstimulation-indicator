@@ -50,6 +50,8 @@ ACTIVITIES = {
     "nature_visuals": ("Calming nature photos / slow nature video", -2, ["photos", "scenery", "slow"]),
     "screen_timer":   ("Timer for a screen break / sitting quietly", -2, ["timer", "quiet", "sit"]),
     "trusted_msg":    ("One message to a trusted person", -2, ["trusted", "friend"]),
+    "trusted_call":   ("A call with a trusted person", -2, ["call", "trustedcall"]),
+    "trusted_vc":     ("A video call with a trusted person", -2, ["vc", "videocall", "trustedvc"]),
     "reading":        ("Reading a physical book", -2, ["reading", "book"]),
     "reading_bedtime": ("Reading a physical book at bedtime", -3, ["bedtime", "night"]),
     # --- neutral (weight 0: logged only, level unchanged) ---
@@ -323,8 +325,8 @@ Avocado$ https://blinkit.com/dc/vegetables-fruits/fresh-fruits/, 1"""
 ROULETTE_COPY_LISTS = {"roulette_morning": ROULETTE_MORNING_CLIPBOARD, "roulette_physical_care": ROULETTE_PHYSICAL_CARE,
                        "roulette_fruit": ROULETTE_FRUITS}
 
-# launching one of these also opens a companion app, copies a roulette list and opens the roulette a second later,
-# and shows a reminder card (train trips: fruits get forgotten)
+# launching one of these shows a reminder card with one-tap next steps: open the companion app, then the roulette
+# with its list (train trips: fruits get forgotten). A phone browser allows one new tab per tap, so each step is its own tap.
 LAUNCH_EXTRAS = {
     "railone": {"opens": "swiggy", "roulette": "roulette_fruit", "nudge": "Travelling by train? Order fruits for the journey."},
 }
@@ -356,7 +358,7 @@ APPS = {
     "tiktok": (["tiktok"], "https://www.tiktok.com/", "short_videos", ["short_videos", "loud_video"]),
     "snapchat": (["snapchat", "snap"], "https://www.snapchat.com/spotlight", "short_videos", ["short_videos"]),
     "whatsapp": (["whatsapp", "wa"], f"https://wa.me/{MESSAGE_PHONE}?text={MESSAGE_TEXT}", "group_chats",
-                 ["group_chats", "intense_convo", "notifications", "work_messages", "before_sleep", "app_switching", "trusted_msg"]),
+                 ["group_chats", "intense_convo", "notifications", "work_messages", "before_sleep", "app_switching", "trusted_msg", "trusted_call", "trusted_vc"]),
     "gmail": (["gmail", "email", "mail"], "mailto:contact@welabs.com", "notifications", ["notifications", "work_messages"]),
     "slack": (["slack"], "https://app.slack.com/", "work_messages", ["notifications", "group_chats", "work_messages"]),
     "teams": (["microsoft teams", "teams", "ms teams"], "https://teams.microsoft.com/", "work_messages",
@@ -366,7 +368,7 @@ APPS = {
     "messenger": (["messenger"], "https://www.messenger.com/", "intense_convo", ["intense_convo"]),
     "imessage": (["imessage"], f"sms:+{MESSAGE_PHONE}?&body={MESSAGE_TEXT}", "intense_convo", ["intense_convo"]),
     "chrome": (["chrome"], "https://www.google.com/", "app_switching", ["app_switching", "doomscroll", "obsessive_scroll"]),
-    "brave": (["brave"], "https://search.brave.com/", "app_switching", ["app_switching", "doomscroll", "obsessive_scroll"]),
+    "brave": (["brave"], "https://play.google.com/store/apps/details?id=com.brave.browser&pcampaignid=web_share", "app_switching", ["app_switching", "doomscroll", "obsessive_scroll"]),
     "duckduckgo": (["duck duck go", "duckduckgo", "ddg"], "https://duckduckgo.com/", "app_switching", ["app_switching", "doomscroll", "obsessive_scroll"]),
     "reddit": (["reddit"], "https://www.reddit.com/", "news", ["news", "after_busy_day", "before_sleep", "app_switching"]),
     "x": (["x", "twitter"], "https://x.com/", "news", ["news", "social_profiles", "after_busy_day"]),
@@ -401,7 +403,7 @@ APPS = {
     "substack": (["substack"], "https://substack.com/", "long_articles", ["long_articles"]),
     "wikipedia": (["wikipedia", "wiki"], "https://www.wikipedia.org/", "long_articles", ["long_articles"]),
     "scholar": (["google scholar", "scholar"], "https://scholar.google.com/", "long_articles", ["long_articles"]),
-    "kindle": (["kindle"], "https://read.amazon.com/", "kindle_reading", ["kindle_reading", "kindle_bedtime", "kindle_learning", "calm_reading"]),
+    "kindle": (["kindle"], "https://play.google.com/store/apps/details?id=com.amazon.kindle", "kindle_reading", ["kindle_reading", "kindle_bedtime", "kindle_learning", "calm_reading"]),
     "amazon": (["amazon"], "https://www.amazon.in/", "shopping", ["shopping"]),
     "flipkart": (["flipkart"], "https://www.flipkart.com/", "shopping", ["shopping"]),
     "myntra": (["myntra"], "https://www.myntra.com/", "shopping", ["shopping"]),
@@ -473,13 +475,13 @@ APPS = {
     "gpay": (["google pay", "gpay"], "https://pay.google.com/", "utility_task", ["utility_task"]),
     "phonepe": (["phonepe"], "https://www.phonepe.com/", "utility_task", ["utility_task"]),
     "paytm": (["paytm"], "https://paytm.com/", "utility_task", ["utility_task"]),
-    "rapido": (["rapido"], "https://rapido.bike/", "utility_task", ["utility_task"]),
+    "rapido": (["rapido"], "https://play.google.com/store/apps/details?id=com.rapido.passenger", "utility_task", ["utility_task"]),
     "google maps": (["google maps", "maps"], "https://www.google.com/maps", "utility_task", ["utility_task"]),
     "roulette": (["roulette"], ROULETTE_URL, "roulette", ["roulette", "roulette_morning", "roulette_physical_care", "roulette_fruit"]),
     # --- dummy launches (no url: nothing opens, the event is just logged) ---
     "sleep": (["going to sleep", "go to sleep", "sleep", "bed"], "", "going_to_sleep", ["going_to_sleep"]),
     "back to work": (["going back to work", "back to work", "work"], "", "back_to_work", ["back_to_work"]),
-    "gita a day": (["bhagwat gita a day", "bhagavad gita a day", "bhagwat gita", "bhagavad gita", "gita a day", "gita"], "", "gita_a_day", ["gita_a_day"]),
+    "gita a day": (["bhagwat gita a day", "bhagavad gita a day", "bhagwat gita", "bhagavad gita", "gita a day", "gita"], "https://play.google.com/store/apps/details?id=com.iskcon.shlokaplay", "gita_a_day", ["gita_a_day"]),
     "breakfast": (["breakfast"], "", "breakfast", ["breakfast"]),
     "lunch": (["lunch"], "", "lunch", ["lunch"]),
     "dinner": (["dinner"], "", "dinner", ["dinner"]),

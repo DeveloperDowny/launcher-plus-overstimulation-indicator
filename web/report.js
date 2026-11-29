@@ -15,7 +15,9 @@ const DIMENSIONS = [ // checked list: what counts as done for each dimension
   { key: "physical", name: "Physical", what: "Surya namaskar logged, or Roulette physical care done",
     test: (o) => o.app === "surya namaskar" || (o.app === "roulette" && o.activity === "roulette_physical_care"), need: 1 },
   { key: "spiritual", name: "Spiritual", what: "Bhagwat Gita launched", test: (o) => o.app === "gita a day", need: 1 },
-  { key: "social", name: "Social", what: "WhatsApp trusted mode launched more than 10 times", test: (o) => o.app === "whatsapp" && o.activity === "trusted_msg", need: 11 },
+  { key: "social", name: "Social", what: "WhatsApp trusted mode more than 10 times, or a trusted call or video call",
+    test: (o) => o.app === "whatsapp" && o.activity === "trusted_msg", need: 11,
+    alsoDoneBy: (o) => o.app === "whatsapp" && (o.activity === "trusted_call" || o.activity === "trusted_vc") },
 ];
 const RESTS = ["auto_break", "break_end", "wake"];
 let INV = null, userId = null, EVENTS = [], DAYS = new Map(), A = null, SAVED = new Set(), savedAt = null;
@@ -137,7 +139,10 @@ function levelAt(curve, t) {
   return t1 === t0 ? v1 : v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
 }
 
-const dimsOf = (opens) => DIMENSIONS.map((d) => { const n = opens.filter(d.test).length; return { key: d.key, name: d.name, what: d.what, count: n, need: d.need, done: n >= d.need }; });
+const dimsOf = (opens) => DIMENSIONS.map((d) => {
+  const n = opens.filter(d.test).length, calls = d.alsoDoneBy ? opens.filter(d.alsoDoneBy).length : 0;
+  return { key: d.key, name: d.name, what: d.what, count: n, need: d.need, calls, done: n >= d.need || calls > 0 };
+});
 
 function analyze(dayRows, day) {
   const start = dayStartOf(day), end = start + DAY;
@@ -729,7 +734,7 @@ function renderDims(a, day) {
     const row = el("div", { class: "check" });
     row.append(el("span", { class: "box" + (d.done ? " on" : ""), "aria-label": d.done ? "done" : "not done" }, d.done ? "✓" : ""));
     const txt = el("div"); txt.append(el("div", { class: "big" }, `${d.name} dimension${d.done ? " done" : ""}`),
-      el("div", { class: "muted" }, `${d.what}${d.need > 1 ? ` · ${d.count} of ${d.need}` : d.count ? ` · ${d.count}×` : ""}`));
+      el("div", { class: "muted" }, `${d.what}${d.need > 1 ? ` · ${d.count} of ${d.need} messages${d.calls ? ` · ${d.calls} call${d.calls > 1 ? "s" : ""}` : ""}` : d.count ? ` · ${d.count}×` : ""}`));
     row.append(txt); box.append(row);
   }
   // last 7 days grid

@@ -89,7 +89,21 @@ let INV = null, userId = null, S = null;
 let pendingSession = null; // {snap, gap}: a session closed after a long gap, waiting for "how long were you on X?"
 let lastTap = null, feelTouched = false, promptTouched = false, pendingFeel = null, lastFeel = null, leftAt = null;
 let rouletteText = null, showRoulette = false, morningAns = {};
-let extraCard = null;      // a launch's reminder card (RailOne: buy fruits for the train)
+// a launch's reminder card (RailOne: buy fruits for the train). A phone browser opens one new tab per tap, and the
+// page may reload after a trip to another app, so each step is its own tap and the card is kept in localStorage.
+let extraCard = null;      // {app, at, done: {opens, roulette}}
+const EXTRA_CARD_HOURS = 3;
+function setExtraCard(c) { extraCard = c; if (c) store.set("extraCard_" + userId, JSON.stringify(c)); else store.del("extraCard_" + userId); render(); }
+function loadExtraCard() {
+  try { const c = JSON.parse(store.get("extraCard_" + userId) || "null"); extraCard = c && now() - c.at < EXTRA_CARD_HOURS * 3600000 ? c : null; } catch { extraCard = null; }
+}
+function extraStep(step) {
+  const c = extraCard, x = c && INV.launchExtras && INV.launchExtras[c.app];
+  if (!x) return;
+  if (step === "opens") openApp(x.opens, INV.apps[x.opens].default);
+  else openApp("roulette", x.roulette);
+  c.done[step] = true; setExtraCard(c);
+}
 const COPY_MODE_NAMES = { roulette_morning: "Morning reflections", roulette_physical_care: "Physical care", roulette_fruit: "Fruits for the train" };
 let promptQueued = null;   // F3-C: feel_source of a prompted check-in waiting to be shown
 let promptShown = null;    // feel_source of the prompt card on screen
@@ -560,10 +574,8 @@ function openApp(appKey, actId) {
   const copyList = INV.roulette && INV.roulette.copyLists && INV.roulette.copyLists[actId];
   const copyMode = !!copyList;
   if (url && !copyMode) window.open(url, "_blank", "noopener"); // must happen synchronously inside the tap; dummy launches have no url
-  // some launches bring a companion along (RailOne -> Swiggy, for fruits on the train); opened inside the same tap
+  // some launches bring a reminder card with next steps (RailOne -> Swiggy, then the fruit roulette)
   const extra = INV.launchExtras && INV.launchExtras[appKey];
-  const companion = extra && INV.apps[extra.opens];
-  if (companion && companion.url) window.open(companion.url, "_blank", "noopener");
   if (url && store.get("debugSessions")) sessionDiag = { app: appKey, at: performance.now(), hiddenAt: null };
   const t = beginAction("launch", { app: appKey, weight: act.weight });
   const before = settle(t);
@@ -617,11 +629,8 @@ function openApp(appKey, actId) {
     openRoulette(copyList, COPY_MODE_NAMES[actId] || "Roulette", false, INV.roulette.delayMs);
     if (firstOfDay && actId === "roulette_morning") newNudge("morning_roulette");
     nudged = true;
-  } else if (extra && INV.roulette.copyLists[extra.roulette]) { // copy that list, open the roulette a second later, and remind
-    openRoulette(INV.roulette.copyLists[extra.roulette], COPY_MODE_NAMES[extra.roulette] || "Roulette", false, INV.roulette.delayMs);
-    extraCard = extra; render();
-    nudged = true;
   } else nudged = maybeRoulette(before, S.level, doomscrolling, firstOfDay, appKey === "roulette");
+  if (extra) setExtraCard({ app: appKey, at: t, done: {} });
   if (!nudged && before <= 50 && S.level > 50) newNudge("loaded_band");
 }
 
@@ -762,10 +771,15 @@ function render() {
   $("sessQ").hidden = !pendingSession;
   if (pendingSession) $("sessQText").textContent = `How long were you on ${pendingSession.snap.app}?`;
   $("morning").hidden = !morningDue(t);
-  $("extraCard").hidden = !extraCard;
-  if (extraCard) {
-    $("extraText").textContent = extraCard.nudge;
-    $("extraOpen").textContent = `Open ${extraCard.opens}`;
+  const ex = extraCard && INV && INV.launchExtras && INV.launchExtras[extraCard.app];
+  $("extraCard").hidden = !ex;
+  if (ex) {
+    const d = extraCard.done;
+    $("extraText").textContent = ex.nudge;
+    $("extraOpen").textContent = `${d.opens ? "✓" : "1 ·"} Open ${ex.opens}`;
+    $("extraRoulette").textContent = `${d.roulette ? "✓" : "2 ·"} Fruit roulette (copies the list)`;
+    $("extraOpen").className = d.opens ? "ghost" : "";               // the next step to take is the filled button
+    $("extraRoulette").className = d.opens && !d.roulette ? "" : "ghost";
   }
   document.querySelectorAll("[data-morning]").forEach((b) => {
     const [tag, value] = b.dataset.morning.split(":");
@@ -822,6 +836,7 @@ async function start(id) {
   await invP;
   S = await stateP;
   if (!S) { toast("Can't reach server; starting fresh."); S = freshState(now()); }
+  loadExtraCard(); // a reminder card from before a reload (e.g. after RailOne opened the Play Store app)
   render(); flush();
 }
 
@@ -867,9 +882,9 @@ function wire() {
   document.querySelectorAll("[data-morning]").forEach((b) => (b.onclick = () => answerMorning(...b.dataset.morning.split(":"))));
   $("morningSkip").onclick = skipMorning;
   // the reminder card's buttons are ordinary launches, so they are logged and timed like any other
-  $("extraOpen").onclick = () => { if (extraCard) openApp(extraCard.opens, INV.apps[extraCard.opens].default); };
-  $("extraRoulette").onclick = () => { if (extraCard) openApp("roulette", extraCard.roulette); };
-  $("extraDone").onclick = () => { extraCard = null; render(); };
+  $("extraOpen").onclick = () => extraStep("opens");
+  $("extraRoulette").onclick = () => extraStep("roulette");
+  $("extraDone").onclick = () => setExtraCard(null);
   document.querySelectorAll("[data-ctx]").forEach((b) => (b.onclick = () => tapContext(b.dataset.ctx, "yes")));
   $("logout").onclick = () => { store.del("uid"); location.reload(); };
   setInterval(() => { try { render(); } catch {} }, 30000);
