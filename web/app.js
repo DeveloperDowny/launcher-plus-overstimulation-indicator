@@ -193,7 +193,7 @@ async function loadInventory() {
   if (cached) { try { INV = JSON.parse(cached); if (INV.doomscroll) DOOM = INV.doomscroll; diag("Couldn't refresh the app list; using a saved copy."); return INV; } catch {} }
   throw new Error("Couldn't load the app list (inventory.json): " + ((lastErr && lastErr.message) || lastErr));
 }
-// how long a session counts when its real end is unknown: 20 min, or 45 for streaming apps (inventory sessionDefaultMin)
+// how long a session counts when its real end is unknown: 20 min, or 45 for streaming apps and Back to work (inventory sessionDefaultMin)
 const defaultMinFor = (app) => (INV && INV.sessionDefaultMin && INV.sessionDefaultMin[app]) || SESSION_DEFAULT_MIN;
 const nightMultFor = (actId) => (INV && INV.nightMult && INV.nightMult[actId]) || LATE_NIGHT_MULT;
 

@@ -261,7 +261,7 @@ function officeWork(rows, opens, now, inProgress) {
     if (s && s.endedBy === "answered") { minutes = s.minutes; kind = "answered"; }
     else if (next && next - o.t < 300 * MIN) { minutes = (next - o.t) / MIN; kind = "measured"; }
     else if (!next && inProgress) { minutes = Math.min(now - o.t, 300 * MIN) / MIN; kind = "ongoing"; }
-    else { minutes = s ? s.minutes : 20; kind = "assumed"; }
+    else { minutes = s ? s.minutes : (INV && INV.sessionDefaultMin && INV.sessionDefaultMin["back to work"]) || 20; kind = "assumed"; }
     blocks.push({ start: o.t, end: o.t + minutes * MIN, minutes: r1(minutes), kind });
   }
   if (!blocks.length) return null;

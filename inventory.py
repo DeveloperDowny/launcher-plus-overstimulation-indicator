@@ -335,6 +335,8 @@ ROULETTE_COPY_ACTIVITIES = list(ROULETTE_COPY_LISTS)
 # streaming (OTT) apps: when the real length of a session is unknown, assume this long instead of the default 20 min
 OTT_APPS = ["netflix", "prime video", "hotstar", "sonyliv", "zee5", "mx player", "disney+", "apple tv", "hbo max", "hulu", "crunchyroll"]
 OTT_DEFAULT_SESSION_MIN = 45
+# office work: "Back to work" is a long stretch, so a session whose end was never seen counts 45 min, not 20
+WORK_DEFAULT_SESSION_MIN = 45
 
 # activities that get a bigger late-night multiplier than the default (launcher.py LATE_NIGHT_MULT)
 NIGHT_MULT = {"doomscroll": 2.0}
@@ -517,7 +519,7 @@ if __name__ == "__main__":  # regenerate web/inventory.json
         "launchExtras": LAUNCH_EXTRAS,
         "doomscroll": {"activities": DOOMSCROLL_ACTIVITIES, "streak": DOOMSCROLL_STREAK},
         "nightMult": NIGHT_MULT,
-        "sessionDefaultMin": {app: OTT_DEFAULT_SESSION_MIN for app in OTT_APPS},
+        "sessionDefaultMin": {**{app: OTT_DEFAULT_SESSION_MIN for app in OTT_APPS}, "back to work": WORK_DEFAULT_SESSION_MIN},
     }
     Path(__file__).with_name("web").joinpath("inventory.json").write_text(json.dumps(out), encoding="utf-8")
     print(f"wrote {len(out['activities'])} activities, {len(out['apps'])} apps")
