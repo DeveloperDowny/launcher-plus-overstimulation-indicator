@@ -91,20 +91,21 @@ let lastTap = null, feelTouched = false, promptTouched = false, pendingFeel = nu
 let rouletteText = null, showRoulette = false, morningAns = {};
 // a launch's reminder card (RailOne: buy fruits for the train). A phone browser opens one new tab per tap, and the
 // page may reload after a trip to another app, so each step is its own tap and the card is kept in localStorage.
-let extraCard = null;      // {app, at, done: {opens, roulette}}
+let extraCard = null;      // {key, at, done: {opens, roulette}}; key is the app (RailOne) or activity (obsessive scroll) in launchExtras
 const EXTRA_CARD_HOURS = 3;
 function setExtraCard(c) { extraCard = c; if (c) store.set("extraCard_" + userId, JSON.stringify(c)); else store.del("extraCard_" + userId); render(); }
 function loadExtraCard() {
   try { const c = JSON.parse(store.get("extraCard_" + userId) || "null"); extraCard = c && now() - c.at < EXTRA_CARD_HOURS * 3600000 ? c : null; } catch { extraCard = null; }
 }
 function extraStep(step) {
-  const c = extraCard, x = c && INV.launchExtras && INV.launchExtras[c.app];
+  const c = extraCard, x = c && INV.launchExtras && INV.launchExtras[c.key || c.app];
   if (!x) return;
   if (step === "opens") openApp(x.opens, INV.apps[x.opens].default);
   else openApp("roulette", x.roulette);
   c.done[step] = true; setExtraCard(c);
 }
-const COPY_MODE_NAMES = { roulette_morning: "Morning reflections", roulette_physical_care: "Physical care", roulette_fruit: "Fruits for the train" };
+const COPY_MODE_NAMES = { roulette_morning: "Morning reflections", roulette_physical_care: "Physical care", roulette_fruit: "Fruits for the train",
+  roulette_alternatives: "Things to do instead" };
 let promptQueued = null;   // F3-C: feel_source of a prompted check-in waiting to be shown
 let promptShown = null;    // feel_source of the prompt card on screen
 let sessionDiag = null;
@@ -575,7 +576,8 @@ function openApp(appKey, actId) {
   const copyMode = !!copyList;
   if (url && !copyMode) window.open(url, "_blank", "noopener"); // must happen synchronously inside the tap; dummy launches have no url
   // some launches bring a reminder card with next steps (RailOne -> Swiggy, then the fruit roulette)
-  const extra = INV.launchExtras && INV.launchExtras[appKey];
+  const extraKey = INV.launchExtras && (INV.launchExtras[appKey] ? appKey : INV.launchExtras[actId] ? actId : null);
+  const extra = extraKey && INV.launchExtras[extraKey];
   if (url && store.get("debugSessions")) sessionDiag = { app: appKey, at: performance.now(), hiddenAt: null };
   const t = beginAction("launch", { app: appKey, weight: act.weight });
   const before = settle(t);
@@ -630,7 +632,7 @@ function openApp(appKey, actId) {
     if (firstOfDay && actId === "roulette_morning") newNudge("morning_roulette");
     nudged = true;
   } else nudged = maybeRoulette(before, S.level, doomscrolling, firstOfDay, appKey === "roulette");
-  if (extra) setExtraCard({ app: appKey, at: t, done: {} });
+  if (extra) setExtraCard({ key: extraKey, at: t, done: {} });
   if (!nudged && before <= 50 && S.level > 50) newNudge("loaded_band");
 }
 
@@ -771,15 +773,16 @@ function render() {
   $("sessQ").hidden = !pendingSession;
   if (pendingSession) $("sessQText").textContent = `How long were you on ${pendingSession.snap.app}?`;
   $("morning").hidden = !morningDue(t);
-  const ex = extraCard && INV && INV.launchExtras && INV.launchExtras[extraCard.app];
+  const ex = extraCard && INV && INV.launchExtras && INV.launchExtras[extraCard.key || extraCard.app];
   $("extraCard").hidden = !ex;
   if (ex) {
-    const d = extraCard.done;
+    const d = extraCard.done, steps = !!ex.opens; // a card with no companion app has just the roulette step
     $("extraText").textContent = ex.nudge;
-    $("extraOpen").textContent = `${d.opens ? "✓" : "1 ·"} Open ${ex.opens}`;
-    $("extraRoulette").textContent = `${d.roulette ? "✓" : "2 ·"} Fruit roulette (copies the list)`;
+    $("extraOpen").hidden = !steps;
+    if (steps) $("extraOpen").textContent = `${d.opens ? "✓" : "1 ·"} Open ${ex.opens}`;
+    $("extraRoulette").textContent = `${d.roulette ? "✓" : steps ? "2 ·" : ""} ${ex.rouletteLabel || "Open roulette (copies the list)"}`.trim();
     $("extraOpen").className = d.opens ? "ghost" : "";               // the next step to take is the filled button
-    $("extraRoulette").className = d.opens && !d.roulette ? "" : "ghost";
+    $("extraRoulette").className = (!steps || d.opens) && !d.roulette ? "" : "ghost";
   }
   document.querySelectorAll("[data-morning]").forEach((b) => {
     const [tag, value] = b.dataset.morning.split(":");
