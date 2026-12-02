@@ -161,6 +161,7 @@ def copy_to_clipboard(text: str) -> bool:
 
 
 COPY_MODE_NAMES = {"roulette_morning": "Morning reflections", "roulette_physical_care": "Physical care",
+                   "roulette_alternatives": "Things to do instead",
                    "roulette_fruit": "Fruits for the train"}
 
 
@@ -275,8 +276,8 @@ def do_open(s: dict, text: str) -> None:
     morning_mode = act_id in ROULETTE_COPY_LISTS  # roulette copy modes copy their list, wait, then open (below)
     if url and not morning_mode:  # dummy launches (sleep, back to work) have no url and only log
         webbrowser.open(url)
-    extra = LAUNCH_EXTRAS.get(app_key)  # RailOne also opens Swiggy, then the fruit roulette (below)
-    if extra and APPS[extra["opens"]][1]:
+    extra = LAUNCH_EXTRAS.get(app_key) or LAUNCH_EXTRAS.get(act_id)  # RailOne -> Swiggy + fruit roulette; obsessive scroll -> alternatives
+    if extra and extra.get("opens") and APPS[extra["opens"]][1]:
         webbrowser.open(APPS[extra["opens"]][1])
 
     s["level"] = max(0.0, min(100.0, level_before + points))

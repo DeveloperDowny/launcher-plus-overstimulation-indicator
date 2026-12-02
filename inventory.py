@@ -61,6 +61,7 @@ ACTIVITIES = {
     "roulette_morning": ("Roulette with the morning reflections list", 0, ["morning", "reflections"]),
     "roulette_physical_care": ("Roulette with the physical care list", 0, ["physical", "care", "physicalcare"]),
     "roulette_fruit": ("Roulette with the fruit list", 0, ["fruit", "fruits"]),
+    "roulette_alternatives": ("Roulette with alternatives to obsessive scrolling", 0, ["alternatives", "alt", "instead"]),
     "clock_check":    ("Checking the clock / alarm", 0, ["clock", "alarm"]),
     "travel_log":     ("Travel log", 0, ["travel", "journey"]),
     "protein_breakfast": ("Protein breakfast", 0, ["proteinbreakfast"]),
@@ -322,13 +323,36 @@ Apple$ https://blinkit.com/dc/vegetables-fruits/fresh-fruits/, 1
 Sweet Lime (Mosambi)$ https://blinkit.com/cn/fresh-fruits/cid/14/1503, 1
 Grapes$ https://blinkit.com/dc/vegetables-fruits/fresh-fruits/, 1
 Avocado$ https://blinkit.com/dc/vegetables-fruits/fresh-fruits/, 1"""
+ROULETTE_ALTERNATIVES = """Do 20 push-ups$ squats$ or burpees to burn off nervous energy., 1
+Take a cold shower or splash ice water on your face to reset your nervous system., 1
+Practice box breathing (inhale 4 seconds$ hold 4$ exhale 4$ hold 4)., 1
+Go for a brisk walk outside without your phone., 1
+Do progressive muscle relaxation from your toes to your forehead., 1
+Practice "urge surfing" by observing the craving for 10–15 minutes without acting on it., 1
+Do a 5-minute unfiltered brain dump on paper to release anxious thoughts., 1
+Use the HALT check-in to see if you are Hungry$ Angry$ Lonely$ or Tired., 1
+Ground yourself with the 5-4-3-2-1 sensory technique., 1
+Listen to a short guided meditation to sit with uncomfortable feelings., 1
+Play a fast-paced video game or puzzle that requires active focus., 1
+Cook or bake something from scratch using your hands., 1
+Put on headphones and listen to high-energy music or a gripping podcast., 1
+Practice a hands-on skill like sketching$ juggling$ origami$ or playing an instrument., 1
+Tackle a quick 10-minute chore like cleaning your desk or washing dishes., 1
+Call or send a voice note to a friend., 1
+Move to a public or shared space like a living room$ library$ or café., 1
+Spend time petting or walking an animal., 1
+Read a chapter of fiction or an engaging biography., 1
+Message a friend to plan a hangout or weekend activity., 1"""
 ROULETTE_COPY_LISTS = {"roulette_morning": ROULETTE_MORNING_CLIPBOARD, "roulette_physical_care": ROULETTE_PHYSICAL_CARE,
-                       "roulette_fruit": ROULETTE_FRUITS}
+                       "roulette_fruit": ROULETTE_FRUITS, "roulette_alternatives": ROULETTE_ALTERNATIVES}
 
-# launching one of these shows a reminder card with one-tap next steps: open the companion app, then the roulette
-# with its list (train trips: fruits get forgotten). A phone browser allows one new tab per tap, so each step is its own tap.
+# launching one of these (keyed by app, or by activity) shows a reminder card with one-tap next steps: optionally open a
+# companion app, then the roulette with its list. A phone browser allows one new tab per tap, so each step is its own tap.
 LAUNCH_EXTRAS = {
-    "railone": {"opens": "swiggy", "roulette": "roulette_fruit", "nudge": "Travelling by train? Order fruits for the journey."},
+    "railone": {"opens": "swiggy", "roulette": "roulette_fruit", "rouletteLabel": "Fruit roulette (copies the list)",
+                "nudge": "Travelling by train? Order fruits for the journey."},
+    "obsessive_scroll": {"roulette": "roulette_alternatives", "rouletteLabel": "Open roulette: other things to do (copies the list)",
+                         "nudge": "Obsessive scrolling? Try something else instead."},
 }
 ROULETTE_COPY_ACTIVITIES = list(ROULETTE_COPY_LISTS)
 
@@ -479,7 +503,7 @@ APPS = {
     "paytm": (["paytm"], "https://paytm.com/", "utility_task", ["utility_task"]),
     "rapido": (["rapido"], "https://play.google.com/store/apps/details?id=com.rapido.passenger", "utility_task", ["utility_task"]),
     "google maps": (["google maps", "maps"], "https://www.google.com/maps", "utility_task", ["utility_task"]),
-    "roulette": (["roulette"], ROULETTE_URL, "roulette", ["roulette", "roulette_morning", "roulette_physical_care", "roulette_fruit"]),
+    "roulette": (["roulette"], ROULETTE_URL, "roulette", ["roulette", "roulette_morning", "roulette_physical_care", "roulette_fruit", "roulette_alternatives"]),
     # --- dummy launches (no url: nothing opens, the event is just logged) ---
     "sleep": (["going to sleep", "go to sleep", "sleep", "bed"], "", "going_to_sleep", ["going_to_sleep"]),
     "back to work": (["going back to work", "back to work", "work"], "", "back_to_work", ["back_to_work"]),
