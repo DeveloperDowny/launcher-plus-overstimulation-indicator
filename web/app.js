@@ -798,6 +798,11 @@ function renderApps() {
   if (!INV) { box.textContent = ""; return; }
   const f = $("search").value.trim().toLowerCase();
   box.innerHTML = "";
+  if (!f) { // nothing typed: no options to choose from (tester feedback)
+    const hint = document.createElement("div"); hint.className = "muted"; hint.id = "searchHint";
+    hint.textContent = "Type in the box above to see options.";
+    box.appendChild(hint); return;
+  }
   for (const [key, a] of Object.entries(INV.apps)) {
     if (f && !(key + " " + a.aliases.join(" ")).toLowerCase().includes(f)) continue;
     const card = document.createElement("div"); card.className = "card";
