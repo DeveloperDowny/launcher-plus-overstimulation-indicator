@@ -499,6 +499,7 @@ APPS = {
     "guitar": (["playing guitar", "play guitar", "guitar"], "", "playing_guitar", ["playing_guitar"]),
     # RailOne has no web app; this is the Play Store search for it (no verified direct store link)
     "railone": (["railone", "rail one", "indian railways"], "https://play.google.com/store/search?q=railone&c=apps", "utility_task", ["utility_task"]),
+    "m-indicator": (["m-indicator", "mindicator", "m indicator", "m-indicator mumbai local"], "https://play.google.com/store/apps/details?id=com.mobond.mindicator", "utility_task", ["utility_task"]),
     "travel log": (["travel log", "travel", "commute", "journey"], "", "travel_log", ["travel_log"]),
     "gpay": (["google pay", "gpay"], "https://pay.google.com/", "utility_task", ["utility_task"]),
     "phonepe": (["phonepe"], "https://www.phonepe.com/", "utility_task", ["utility_task"]),
