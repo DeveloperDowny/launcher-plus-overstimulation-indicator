@@ -18,6 +18,7 @@ const DIMENSIONS = [ // checked list: what counts as done for each dimension
   { key: "social", name: "Social", what: "WhatsApp trusted mode more than 10 times, or a trusted call or video call",
     test: (o) => o.app === "whatsapp" && o.activity === "trusted_msg", need: 11,
     alsoDoneBy: (o) => o.app === "whatsapp" && (o.activity === "trusted_call" || o.activity === "trusted_vc") },
+  { key: "water", name: "Water", what: "Drink water logged more than 12 times", test: (o) => o.app === "drink water", need: 13 },
 ];
 const RESTS = ["auto_break", "break_end", "wake"];
 let INV = null, userId = null, EVENTS = [], DAYS = new Map(), A = null, SAVED = new Set(), savedAt = null;
@@ -365,7 +366,7 @@ function takeaways(a, cmp) {
   if (frayedTimes.length && !frayedTimes.some((ft) => a.feels.some((f) => f.t >= ft && f.t - ft < 30 * MIN)))
     t.push("No check-in within 30 min of any frayed reading, so the frayed level is unconfirmed.");
   const missing = a.dims.filter((d) => !d.done).map((d) => d.name);
-  t.push(`${s.dimsDone} of 4 dimensions done${missing.length ? ` (missing: ${missing.join(", ")})` : ""}.`);
+  t.push(`${s.dimsDone} of ${DIMENSIONS.length} dimensions done${missing.length ? ` (missing: ${missing.join(", ")})` : ""}.`);
   if (cmp && cmp.summary) {
     const c = cmp.summary;
     t.push(`Compared with ${cmp.name}: points ${s.net} vs ${r1(c.net)}, launches ${s.launches} vs ${r1(c.launches)}, peak ${s.peak ? s.peak.level : "–"} vs ${c.peakLevel != null ? r1(c.peakLevel) : "–"}, frayed launches ${s.bands.frayed} vs ${r1(c.frayed)}.`);
@@ -457,7 +458,7 @@ function renderTiles(a, cmp) {
   tile("Idle breaks", s.idleBreaks, `${s.idleCapped} hit the 30-min cap · ${s.manualBreaks} manual`, c && c.idleBreaks);
   tile("Check-ins", s.checkins, s.checkinGap != null ? `mean gap ${s.checkinGap} points` : "none today", c && c.checkins);
   tile("Nudges followed", `${s.nudgesFollowed}/${s.nudges}`, s.nudgesOpen ? `${s.nudgesOpen} still open` : "");
-  tile("Dimensions", `${s.dimsDone}/4`, "", c && c.dimsDone);
+  tile("Dimensions", `${s.dimsDone}/${DIMENSIONS.length}`, "", c && c.dimsDone);
 }
 
 function renderTimeline(a, cmp) {
