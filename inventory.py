@@ -72,6 +72,7 @@ ACTIVITIES = {
     "surya_namaskar": ("Surya namaskar", -3, ["suryanamaskar", "sunsalutation"]),
     "walk":           ("Walk", -2, ["walk", "walking"]),
     "playing_guitar": ("Playing guitar", -3, ["guitar", "practice"]),
+    "drink_water":    ("Drink water", 0, ["water", "drink"]),
     "gym":            ("Gym workout", -1, ["gym", "workout"]),
     "gita_a_day":     ("Bhagwat Gita a Day", 0, ["gita", "verse"]),
     "breakfast":      ("Breakfast", 0, ["breakfast"]),
@@ -497,6 +498,7 @@ APPS = {
     "gym": (["gym", "workout"], "", "gym", ["gym"]),
     "walk": (["walk", "walking"], "", "walk", ["walk"]),
     "guitar": (["playing guitar", "play guitar", "guitar"], "", "playing_guitar", ["playing_guitar"]),
+    "drink water": (["drink water", "drank water", "water"], "", "drink_water", ["drink_water"]),
     # RailOne has no web app; this is the Play Store search for it (no verified direct store link)
     "railone": (["railone", "rail one", "indian railways"], "https://play.google.com/store/search?q=railone&c=apps", "utility_task", ["utility_task"]),
     "m-indicator": (["m-indicator", "mindicator", "m indicator", "m-indicator mumbai local"], "https://play.google.com/store/apps/details?id=com.mobond.mindicator", "utility_task", ["utility_task"]),
