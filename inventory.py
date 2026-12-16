@@ -18,7 +18,7 @@ ACTIVITIES = {
     "before_sleep":   ("Phone use before sleep", 8, ["bedtime", "sleep", "night"]),
     "app_switching":  ("Switching rapidly between apps", 8, []),  # auto-detected, see launcher.py
     "checking_loop":  ("Reopening the same app repeatedly", 6, []),  # auto-detected, see app.js / launcher.py
-    "doomscroll":     ("Doomscrolling in a browser", 8, ["doomscroll", "doom"]),
+    "doomscroll":     ("Doomscrolling", 8, ["doomscroll", "doom"]),
     "obsessive_scroll": ("Obsessive, compulsive scrolling in a browser", 12, ["obsessivescroll", "obsessive"]),  # keep the highest weight
     "news":           ("Reading news feeds", 7, ["news", "feed", "headlines"]),
     "group_chats":    ("Participating in group chats", 7, ["group", "groups"]),
@@ -551,6 +551,15 @@ APPS = {
     "dinner": (["dinner"], "", "dinner", ["dinner"]),
     "7-habits": (["7-habits", "7 habits", "seven habits"], "https://mental-roulette.vercel.app/", "habits_mental", ["habits_mental"]),
 }
+
+# --- doomscroll mode on the infinite-scroll apps, same as in the browsers: the shared "doomscroll" activity (weight 8,
+# 2x late-night boost, counts toward the three-in-a-row roulette nudge). Shopping catalogues are left out.
+DOOMSCROLL_APPS = ["instagram", "tiktok", "snapchat", "youtube", "facebook", "x", "reddit", "linkedin", "pinterest",
+                   "google news", "inshorts", "telegram"]
+for _app in DOOMSCROLL_APPS:
+    _al, _url, _default, _sup = APPS[_app]
+    if "doomscroll" not in _sup:
+        APPS[_app] = (_al, _url, _default, _sup + ["doomscroll"])
 
 # --- quad 2 mode for every app ----------------------------------------------------------------------------------
 # Quad 2 = important but not urgent (planning, learning, health, relationships, reflection). Used deliberately and with
