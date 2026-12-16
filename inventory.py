@@ -18,7 +18,7 @@ ACTIVITIES = {
     "before_sleep":   ("Phone use before sleep", 8, ["bedtime", "sleep", "night"]),
     "app_switching":  ("Switching rapidly between apps", 8, []),  # auto-detected, see launcher.py
     "checking_loop":  ("Reopening the same app repeatedly", 6, []),  # auto-detected, see app.js / launcher.py
-    "doomscroll":     ("Doomscrolling in a browser", 8, ["doomscroll", "doom"]),
+    "doomscroll":     ("Doomscrolling", 8, ["doomscroll", "doom"]),
     "obsessive_scroll": ("Obsessive, compulsive scrolling in a browser", 12, ["obsessivescroll", "obsessive"]),  # keep the highest weight
     "news":           ("Reading news feeds", 7, ["news", "feed", "headlines"]),
     "group_chats":    ("Participating in group chats", 7, ["group", "groups"]),
@@ -62,6 +62,7 @@ ACTIVITIES = {
     "roulette_physical_care": ("Roulette with the physical care list", 0, ["physical", "care", "physicalcare"]),
     "roulette_fruit": ("Roulette with the fruit list", 0, ["fruit", "fruits"]),
     "roulette_alternatives": ("Roulette with alternatives to obsessive scrolling", 0, ["alternatives", "alt", "instead"]),
+    "roulette_gentle": ("Roulette with gentle ideas for when you're worn out", 0, ["gentle", "tired", "lowkey"]),
     "clock_check":    ("Checking the clock / alarm", 0, ["clock", "alarm"]),
     "travel_log":     ("Travel log", 0, ["travel", "journey"]),
     "protein_breakfast": ("Protein breakfast", 0, ["proteinbreakfast"]),
@@ -352,8 +353,33 @@ Move to a public or shared space like a living room$ library$ or café., 1
 Spend time petting or walking an animal., 1
 Read a chapter of fiction or an engaging biography., 1
 Message a friend to plan a hangout or weekend activity., 1"""
+# for when you're exhausted after overstimulation but still want something interesting: low screen and low stimulation,
+# built from what the launches show (Keep, YouTube Music, Kindle, 7 Habits, Surya namaskar, Headspace, Gita, walks, guitar)
+ROULETTE_GENTLE = """Pick up the guitar and learn one new chord or strum a song you already know, 2
+Open Google Keep and write one idea for your solopreneur venture with no research and no tabs, 2
+Read 10 pages of fiction on Kindle in your calm reading mode, 2
+Do 3 slow rounds of Surya namaskar and count your breaths, 2
+Put on an instrumental album on YouTube Music and follow just one instrument, 2
+Read one Gita verse and write in Keep what it means for you today, 1
+Brain dump on paper for 5 minutes and circle the one thing that matters most, 1
+Plan tomorrow's top 3 important-not-urgent tasks on paper, 1
+Take a 10 minute walk without your phone and name 5 sounds you hear, 1
+Make a cup of tea and drink it by the window with no screen, 1
+Slice a plate of fruit and eat it slowly noticing the taste, 1
+Drink a glass of water and roll your neck and shoulders for 2 minutes, 1
+Draw a quick sketch of something in the room for 10 minutes, 1
+Sketch a mind map of one skill you want to build this month, 1
+Write down 3 good things from today in Keep, 1
+Do a paper puzzle like a crossword or sudoku for 10 minutes, 1
+Pick one item from the physical care list and read up on just that, 1
+Tidy one small spot like your desk or a shelf for 5 minutes, 1
+Send one thoughtful message to a trusted person saying what you appreciate in them, 1
+Lie down and listen to a Headspace sleepcast or a wind down session, 1
+Look out of the window or step outside for 5 minutes and watch the sky, 1
+Replay an old favourite song and write what it reminds you of, 1"""
 ROULETTE_COPY_LISTS = {"roulette_morning": ROULETTE_MORNING_CLIPBOARD, "roulette_physical_care": ROULETTE_PHYSICAL_CARE,
-                       "roulette_fruit": ROULETTE_FRUITS, "roulette_alternatives": ROULETTE_ALTERNATIVES}
+                       "roulette_fruit": ROULETTE_FRUITS, "roulette_alternatives": ROULETTE_ALTERNATIVES,
+                       "roulette_gentle": ROULETTE_GENTLE}
 
 # launching one of these (keyed by app, or by activity) shows a reminder card with one-tap next steps: optionally open a
 # companion app, then the roulette with its list. A phone browser allows one new tab per tap, so each step is its own tap.
@@ -515,7 +541,7 @@ APPS = {
     "paytm": (["paytm"], "https://paytm.com/", "utility_task", ["utility_task"]),
     "rapido": (["rapido"], "https://play.google.com/store/apps/details?id=com.rapido.passenger", "utility_task", ["utility_task"]),
     "google maps": (["google maps", "maps"], "https://www.google.com/maps", "utility_task", ["utility_task"]),
-    "roulette": (["roulette"], ROULETTE_URL, "roulette", ["roulette", "roulette_morning", "roulette_physical_care", "roulette_fruit", "roulette_alternatives"]),
+    "roulette": (["roulette"], ROULETTE_URL, "roulette", ["roulette", "roulette_morning", "roulette_physical_care", "roulette_fruit", "roulette_alternatives", "roulette_gentle"]),
     # --- dummy launches (no url: nothing opens, the event is just logged) ---
     "sleep": (["going to sleep", "go to sleep", "sleep", "bed"], "", "going_to_sleep", ["going_to_sleep"]),
     "back to work": (["going back to work", "back to work", "work"], "", "back_to_work", ["back_to_work"]),
@@ -525,6 +551,15 @@ APPS = {
     "dinner": (["dinner"], "", "dinner", ["dinner"]),
     "7-habits": (["7-habits", "7 habits", "seven habits"], "https://mental-roulette.vercel.app/", "habits_mental", ["habits_mental"]),
 }
+
+# --- doomscroll mode on the infinite-scroll apps, same as in the browsers: the shared "doomscroll" activity (weight 8,
+# 2x late-night boost, counts toward the three-in-a-row roulette nudge). Shopping catalogues are left out.
+DOOMSCROLL_APPS = ["instagram", "tiktok", "snapchat", "youtube", "facebook", "x", "reddit", "linkedin", "pinterest",
+                   "google news", "inshorts", "telegram"]
+for _app in DOOMSCROLL_APPS:
+    _al, _url, _default, _sup = APPS[_app]
+    if "doomscroll" not in _sup:
+        APPS[_app] = (_al, _url, _default, _sup + ["doomscroll"])
 
 # --- quad 2 mode for every app ----------------------------------------------------------------------------------
 # Quad 2 = important but not urgent (planning, learning, health, relationships, reflection). Used deliberately and with

@@ -161,7 +161,7 @@ def copy_to_clipboard(text: str) -> bool:
 
 
 COPY_MODE_NAMES = {"roulette_morning": "Morning reflections", "roulette_physical_care": "Physical care",
-                   "roulette_alternatives": "Things to do instead",
+                   "roulette_alternatives": "Things to do instead", "roulette_gentle": "Gentle ideas",
                    "roulette_fruit": "Fruits for the train"}
 
 
