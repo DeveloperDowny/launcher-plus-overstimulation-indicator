@@ -140,6 +140,22 @@ function levelAt(curve, t) {
   return t1 === t0 ? v1 : v0 + ((v1 - v0) * (t - t0)) / (t1 - t0);
 }
 
+// Quad 2 (7 Habits: important, not urgent): the time of every session launched in an app's "quad 2" mode, wherever it
+// ran (apps, walks, work, ...). Recomputed from the saved sessions whenever a day is shown. Sessions whose end was
+// never seen count their assumed default length, kept apart from measured time like time in apps.
+const isQuad2 = (activity) => typeof activity === "string" && activity.startsWith("quad2_");
+function quad2Of(a) {
+  const ss = a.sessions.filter((s) => isQuad2(s.activity)), by = new Map();
+  for (const s of ss) {
+    const x = by.get(s.app) || { app: s.app, measured: 0, assumed: 0, n: 0 };
+    if (s.endedBy === "default") x.assumed += s.minutes; else x.measured += s.minutes;
+    x.n++; by.set(s.app, x);
+  }
+  const apps = [...by.values()].sort((p, q) => q.measured + q.assumed - (p.measured + p.assumed));
+  return { launches: a.launches.filter((o) => isQuad2(o.activity)).length, sessions: ss.length,
+    measured: r1(sum(apps, (x) => x.measured)), assumed: r1(sum(apps, (x) => x.assumed)), apps };
+}
+
 const dimsOf = (opens) => DIMENSIONS.map((d) => {
   const n = opens.filter(d.test).length, calls = d.alsoDoneBy ? opens.filter(d.alsoDoneBy).length : 0;
   return { key: d.key, name: d.name, what: d.what, count: n, need: d.need, calls, done: n >= d.need || calls > 0 };
@@ -155,7 +171,7 @@ function analyze(dayRows, day) {
       points: +r.points_added || 0, before: r.level_before, after: r.level_after, band: r.band_after,
       sw: +r.switch_penalty || 0, ck: +r.check_penalty || 0 };
   });
-  const counted = opens.filter((o) => o.activity !== "back_to_work"); // "Back to work" is a marker, not a launch
+  const counted = opens.filter((o) => o.app !== "back to work"); // "Back to work" is a marker, not a launch (any of its modes)
   const sessions = ev("session_end").map((r) => {
     const s = r.session_key ? +r.session_key.split("|")[0] : r.t - (+r.session_minutes || 0) * MIN;
     return { start: s, end: s + (+r.session_minutes || 0) * MIN, app: r.app, activity: r.activity, minutes: +r.session_minutes || 0,
@@ -256,7 +272,7 @@ function analyze(dayRows, day) {
 function officeWork(rows, opens, now, inProgress) {
   const actions = rows.filter((r) => ["open", "break", "feel", "context"].includes(r.event)).map((r) => r.t);
   const blocks = [];
-  for (const o of opens.filter((x) => x.activity === "back_to_work")) {
+  for (const o of opens.filter((x) => x.app === "back to work")) {
     const next = actions.find((t) => t > o.t), s = o.session;
     let minutes, kind;
     if (s && s.endedBy === "answered") { minutes = s.minutes; kind = "answered"; }
@@ -316,7 +332,7 @@ function loggingProblems(a, d) {
   if (d.identical.length) p.push(`${d.identical.length} row(s) were posted twice, identically (counted once here): ${d.identical.map((r) => `${r.event}${r.nudge_reason ? ` (${r.nudge_reason.replace(/_/g, " ")})` : r.app ? ` (${r.app})` : ""} at ${fmtT(r.t)}`).join(", ")}.`);
   if (d.dupSessions.length) p.push(`${d.dupSessions.length} session end(s) were written twice: ${[...new Set(d.dupSessions.map((r) => r.app))].join(", ")} (the first close is kept).`);
   const lastOpen = a.launches[a.launches.length - 1];
-  const missing = a.launches.filter((o) => !o.session && o.activity !== "going_to_sleep" && o.activity !== "back_to_work"
+  const missing = a.launches.filter((o) => !o.session && o.activity !== "going_to_sleep" && o.app !== "back to work"
     && !(a.summary.inProgress && o === lastOpen));
   if (missing.length) {
     const by = {};
@@ -349,10 +365,13 @@ function takeaways(a, cmp) {
     else runStart = null;
   }
   if (best && best[1] - best[0] >= 2 * HOUR) t.push(`Calm stretch: from ${fmtT(best[0])} to ${fmtT(best[1])} the level stayed at or under 50.`);
+  { const q = quad2Of(a), tot = q.measured + q.assumed;
+    t.push(q.launches ? `Quad 2 (important, not urgent): ${q.launches} launch${q.launches > 1 ? "es" : ""}, ${fmtMin(tot)} across ${q.apps.length} app${q.apps.length === 1 ? "" : "s"}${q.assumed ? ` (${fmtMin(q.assumed)} of it assumed)` : ""}.`
+      : "No quad 2 time today: nothing was launched in quad 2 mode."); }
   if (s.work) t.push(`Office work: ${fmtMin(s.work.minutes)} between ${fmtT(s.work.start)} and ${fmtT(s.work.end)}, in ${s.work.blocks.length} Back to work block${s.work.blocks.length > 1 ? "s" : ""}${s.work.assumed ? ` (${fmtMin(s.work.assumed)} of it assumed)` : ""}.`);
   if (s.timeInAppsAssumed) t.push(`Time in apps: ${fmtMin(s.timeInApps)} measured. Another ${fmtMin(s.timeInAppsAssumed)} is assumed: ${s.assumedSessions} session${s.assumedSessions > 1 ? "s" : ""} where you didn't come back to the launcher, so each counts its default length (20 min, 45 for streaming).`);
   if (s.glance > 0 && s.added > 0) t.push(`${s.glance} points (${Math.round((100 * s.glance) / s.added)}% of those added) came back as glance refunds: many launches were quick looks of under 10 seconds.`);
-  const late = a.launches.filter((o) => lateNight(o.t) && o.t > a.start + 12 * HOUR && o.activity !== "back_to_work");
+  const late = a.launches.filter((o) => lateNight(o.t) && o.t > a.start + 12 * HOUR && o.app !== "back to work");
   const lateNet = sum(late, (o) => o.points);
   if (lateNet > 0 && s.net > 0) t.push(`${r1(lateNet)} points (${Math.round((100 * lateNet) / s.net)}%) came after 10 PM, where each stimulating launch counts 1.5×.`);
   if (s.peak && s.peak.app) t.push(`Peak ${s.peak.level} at ${fmtT(s.peak.t)} came from ${s.peak.app}${s.peak.mode && s.peak.mode !== "default" ? ` (${s.peak.mode})` : ""}${s.peak.afterRefund != null ? `; ${s.peak.afterRefund} after its glance refund` : ""}.`);
@@ -377,7 +396,7 @@ function takeaways(a, cmp) {
 // ---------- comparison targets (computed live from events) ----------
 const numbers = (a) => ({ launches: a.summary.launches, net: a.summary.net, added: a.summary.added, removed: a.summary.removed,
   glance: a.summary.glance, effective: a.summary.effective, peakLevel: a.summary.peak ? a.summary.peak.level : null,
-  timeInApps: a.summary.timeInApps, officeMin: a.summary.work ? a.summary.work.minutes : 0, frayed: a.summary.bands.frayed, idleBreaks: a.summary.idleBreaks,
+  timeInApps: a.summary.timeInApps, officeMin: a.summary.work ? a.summary.work.minutes : 0, quad2Min: quad2Of(a).measured + quad2Of(a).assumed, frayed: a.summary.bands.frayed, idleBreaks: a.summary.idleBreaks,
   manualBreaks: a.summary.manualBreaks, checkins: a.summary.checkins, dimsDone: a.summary.dimsDone,
   frayedMin: a.bandMinutes.frayed, loadedMin: a.bandMinutes.loaded, steadyMin: a.bandMinutes.steady, calmMin: a.bandMinutes.calm });
 const analyzedCache = new Map();
@@ -452,6 +471,10 @@ function renderTiles(a, cmp) {
     : s.timeInAppsAssumed ? `measured · + ${fmtMin(s.timeInAppsAssumed)} assumed (${s.assumedSessions} session${s.assumedSessions > 1 ? "s" : ""} whose end wasn't seen)` : "measured", c && c.timeInApps, fmtMin);
   const w = s.work;
   tile("Office work", w ? fmtMin(w.minutes) : "–", !v4 ? "Redo analysis to see" : w ? `${w.blocks.length} Back to work block${w.blocks.length > 1 ? "s" : ""}${w.assumed ? ` · ${fmtMin(w.assumed)} assumed` : ""}` : "No Back to work logged", c && c.officeMin, fmtMin);
+  const q = quad2Of(a), qTotal = q.measured + q.assumed;
+  tile("Quad 2 time", qTotal ? fmtMin(qTotal) : "–",
+    q.launches ? `${q.launches} launch${q.launches > 1 ? "es" : ""} in quad 2 mode${q.assumed ? ` · ${fmtMin(q.assumed)} assumed` : ""}${q.apps.length ? ` · most: ${q.apps.slice(0, 3).map((x) => `${x.app} ${fmtMin(x.measured + x.assumed)}`).join(", ")}` : ""}` : "none launched in quad 2 mode",
+    c && c.quad2Min, fmtMin);
   tile("Work started", w ? fmtT(w.start) : "–", w ? "first Back to work" : "");
   tile("Work ended", w ? fmtT(w.end) : "–", w ? (w.blocks[w.blocks.length - 1].kind === "ongoing" ? "still at work" : "end of the last Back to work") : "");
   tile("Frayed launches", s.bands.frayed, `${s.bands.loaded} loaded · ${s.bands.steady} steady · ${s.bands.calm} calm`, c && c.frayed);
@@ -770,7 +793,7 @@ function renderCompare(a, cmp) {
   if (!cmp) return;
   const s = numbers(a), c = cmp.summary;
   const rows = [["Launches", "launches"], ["Net launch points", "net"], ["Points added", "added"], ["Points removed", "removed"], ["Glance refunds", "glance"],
-    ["After refunds", "effective"], ["Peak level", "peakLevel"], ["Time in apps (min)", "timeInApps"], ["Office work (min)", "officeMin"], ["Frayed launches", "frayed"],
+    ["After refunds", "effective"], ["Peak level", "peakLevel"], ["Time in apps (min)", "timeInApps"], ["Office work (min)", "officeMin"], ["Quad 2 time (min)", "quad2Min"], ["Frayed launches", "frayed"],
     ["Minutes frayed", "frayedMin"], ["Minutes loaded", "loadedMin"], ["Idle breaks", "idleBreaks"], ["Manual breaks", "manualBreaks"], ["Check-ins", "checkins"], ["Dimensions done", "dimsDone"]];
   const tb = el("table"), hd = el("tr");
   for (const h of ["", fmtDay(a.day), cmp.short, "Difference"]) hd.append(el("th", h ? { class: "n" } : {}, h));

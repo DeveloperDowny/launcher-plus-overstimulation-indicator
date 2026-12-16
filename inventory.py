@@ -73,6 +73,13 @@ ACTIVITIES = {
     "walk":           ("Walk", -2, ["walk", "walking"]),
     "playing_guitar": ("Playing guitar", -3, ["guitar", "practice"]),
     "drink_water":    ("Drink water", 0, ["water", "drink"]),
+    # Quad 2 (Covey, The 7 Habits): important, not urgent. One activity per weight; each app's quad2 mode uses the tier below.
+    "quad2_w0":       ("Quad 2: important, not urgent", 0, ["quad2", "q2", "quad"]),
+    "quad2_w1":       ("Quad 2: important, not urgent", 1, ["quad2", "q2", "quad"]),
+    "quad2_w2":       ("Quad 2: important, not urgent", 2, ["quad2", "q2", "quad"]),
+    "quad2_w3":       ("Quad 2: important, not urgent", 3, ["quad2", "q2", "quad"]),
+    "quad2_w4":       ("Quad 2: important, not urgent", 4, ["quad2", "q2", "quad"]),
+    "quad2_w5":       ("Quad 2: important, not urgent", 5, ["quad2", "q2", "quad"]),
     "gym":            ("Gym workout", -1, ["gym", "workout"]),
     "gita_a_day":     ("Bhagwat Gita a Day", 0, ["gita", "verse"]),
     "breakfast":      ("Breakfast", 0, ["breakfast"]),
@@ -518,6 +525,38 @@ APPS = {
     "dinner": (["dinner"], "", "dinner", ["dinner"]),
     "7-habits": (["7-habits", "7 habits", "seven habits"], "https://mental-roulette.vercel.app/", "habits_mental", ["habits_mental"]),
 }
+
+# --- quad 2 mode for every app ----------------------------------------------------------------------------------
+# Quad 2 = important but not urgent (planning, learning, health, relationships, reflection). Used deliberately and with
+# focus it is never calming, and each app still carries the stimulation of its medium, so the weight is the app's
+# overstimulation potential even when used with intent:
+#   0 offline or log-only, audio, meditation: no screen pull       3 feeds, chats and catalogues that invite a detour
+#   1 quiet tools, notes, books, utilities                         4 news feeds and loud audio-visual media (streaming)
+#   2 AI chat, mail, long reading, search                          5 fast feeds, short video and fast games
+# "sleep" is skipped: it is rest, and waking up already records it.
+QUAD2_WEIGHTS = {
+    0: ["calm", "headspace", "medito", "insight timer", "mynoise", "breathwrk", "ucla mindful", "spotify", "youtube music",
+        "apple music", "timer", "forest", "clock", "protein breakfast", "protein lunch", "protein snacks", "protein dinner",
+        "breakfast", "lunch", "dinner", "pickleball", "gym", "walk", "surya namaskar", "guitar", "drink water", "travel log",
+        "reading", "7-habits", "gita a day", "roulette", "back to work"],
+    1: ["kindle", "libby", "google play books", "poetry foundation", "audible", "storytel", "google keep", "simplenote",
+        "notion", "day one", "daylio", "bearable", "how we feel", "down dog", "yoga with adriene", "unsplash", "google photos",
+        "bbc earth", "alltrails", "scholar", "calendar", "files", "settings", "calculator", "camera", "weather", "phone",
+        "contacts", "messages", "cal ai", "zepp", "railone", "m-indicator", "gpay", "phonepe", "paytm", "rapido", "google maps"],
+    2: ["gmail", "chatgpt", "claude", "gemini", "perplexity", "copilot", "medium", "substack", "wikipedia", "signal"],
+    3: ["chrome", "brave", "duckduckgo", "linkedin", "whatsapp", "telegram", "messenger", "imessage", "slack", "teams", "discord",
+        "youtube", "pinterest", "amazon", "flipkart", "myntra", "ajio", "blinkit", "swiggy", "zomato", "play store", "app store"],
+    4: ["google news", "inshorts", "ndtv", "bbc news", "reddit", "facebook", "netflix", "prime video", "hotstar", "sonyliv",
+        "zee5", "mx player", "disney+", "apple tv", "hbo max", "hulu", "crunchyroll"],
+    5: ["instagram", "tiktok", "snapchat", "x", "bgmi", "cod mobile", "free fire", "clash royale"],
+}
+QUAD2_SKIP = ["sleep"]
+_q2 = {app: w for w, apps in QUAD2_WEIGHTS.items() for app in apps}
+assert len(_q2) == sum(map(len, QUAD2_WEIGHTS.values())), "an app is in two quad 2 tiers"
+assert set(_q2) | set(QUAD2_SKIP) == set(APPS), ("quad 2 weight missing or unknown app:", set(APPS) ^ (set(_q2) | set(QUAD2_SKIP)))
+for _app, _w in _q2.items():
+    _al, _url, _default, _sup = APPS[_app]
+    APPS[_app] = (_al, _url, _default, _sup + [f"quad2_w{_w}"])
 
 # (app, activity) -> specific URL, when it differs from the app's home page
 URL_OVERRIDES = {
