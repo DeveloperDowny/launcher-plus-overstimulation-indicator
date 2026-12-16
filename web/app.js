@@ -105,7 +105,7 @@ function extraStep(step) {
   c.done[step] = true; setExtraCard(c);
 }
 const COPY_MODE_NAMES = { roulette_morning: "Morning reflections", roulette_physical_care: "Physical care", roulette_fruit: "Fruits for the train",
-  roulette_alternatives: "Things to do instead" };
+  roulette_alternatives: "Things to do instead", roulette_gentle: "Gentle ideas" };
 let promptQueued = null;   // F3-C: feel_source of a prompted check-in waiting to be shown
 let promptShown = null;    // feel_source of the prompt card on screen
 let sessionDiag = null;
