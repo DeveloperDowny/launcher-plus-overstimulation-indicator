@@ -104,10 +104,26 @@ function setExtraCard(c) { extraCard = c; if (c) store.set("extraCard_" + userId
 function loadExtraCard() {
   try { const c = JSON.parse(store.get("extraCard_" + userId) || "null"); extraCard = c && now() - c.at < EXTRA_CARD_HOURS * 3600000 ? c : null; } catch { extraCard = null; }
 }
-function holdLaunch(extraKey, appKey, actId) {
-  const x = INV.launchExtras[extraKey];
-  newNudge(`${extraKey}_card`); // logged, so its outcome (roulette, ignored...) can be measured
-  setExtraCard({ key: extraKey, app: appKey, act: actId, at: now(), done: {} });
+// nudges that fire on their own at a launch (first of the day, frayed, doomscroll streak): the same held card, with a roulette step only
+const AUTO_NUDGES = {
+  morning_roulette: { nudge: "First launch of the day. Start with the morning reflections.", rouletteLabel: "Open roulette: morning reflections (copies the list)",
+    why: "First launch of the day", list: () => INV.roulette && INV.roulette.morning, delay: () => INV.roulette && INV.roulette.delayMs },
+  frayed_roulette: { nudge: "Lots of overstimulation. Try something calming first.", rouletteLabel: "Open roulette: calming ideas (copies the list)",
+    why: "Lots of overstimulation", list: () => null, delay: () => 0 },
+  doomscroll_roulette: { get nudge() { return `${DOOM.streak} doomscroll launches in a row. Try something calming instead.`; }, // DOOM comes from inventory.json
+    rouletteLabel: "Open roulette: calming ideas (copies the list)", get why() { return `${DOOM.streak} doomscroll launches in a row`; }, list: () => null, delay: () => 0 },
+};
+const extraOf = (key) => (INV.launchExtras && INV.launchExtras[key]) || AUTO_NUDGES[key];
+// the nudge that must be shown before this launch: the mode's own (obsessive scroll, RailOne), then an automatic roulette one.
+// seen: cards already shown for this launch, so Continue leads on to the next card or to the launch itself.
+function pendingNudge(appKey, actId, seen) {
+  const own = INV.launchExtras && (INV.launchExtras[appKey] ? appKey : INV.launchExtras[actId] ? actId : null);
+  return [own, predictAutoNudge(appKey, actId)].find((k) => k && !seen.includes(k)) || null;
+}
+function holdLaunch(key, appKey, actId, seen) {
+  const x = extraOf(key);
+  newNudge(AUTO_NUDGES[key] ? key : `${key}_card`); // logged, so its outcome (roulette, ignored...) can be measured
+  setExtraCard({ key, app: appKey, act: actId, at: now(), done: {}, seen });
   toast(`${x.nudge} Your ${appKey} launch waits until you continue.`);
   render();
 }
@@ -115,12 +131,16 @@ function continueHeld() {
   const c = extraCard;
   if (!c || !c.act) return;
   setExtraCard(null);
-  openApp(c.app, c.act, { fromCard: true });
+  openApp(c.app, c.act, { fromCard: true, seen: [...(c.seen || []), c.key] });
 }
 function extraStep(step) {
-  const c = extraCard, x = c && INV.launchExtras && INV.launchExtras[c.key || c.app];
+  const c = extraCard, x = c && extraOf(c.key || c.app);
   if (!x) return;
-  if (step === "opens") openApp(x.opens, INV.apps[x.opens].default);
+  if (AUTO_NUDGES[c.key]) { // copy the list and open the roulette, like the level card's roulette button
+    if (!tapOk("auto_roulette")) return;
+    openRoulette(x.list(), x.why, false, x.delay());
+    finishAction(beginAction("roulette_btn"));
+  } else if (step === "opens") openApp(x.opens, INV.apps[x.opens].default);
   else openApp("roulette", x.roulette);
   c.done[step] = true; setExtraCard(c);
 }
@@ -596,8 +616,10 @@ function openRoulette(text, why = "Lots of overstimulation", siteOpen = false, d
   }
   render();
 }
-function maybeRoulette(before, after, doomscrolling = false, firstOfDay = false, siteOpen = false) {
+function maybeRoulette(before, after, doomscrolling = false, firstOfDay = false, siteOpen = false, seen = []) {
   const frayed = bandOf(before)[1] !== "frayed" && bandOf(after)[1] === "frayed";
+  const key = frayed ? "frayed_roulette" : doomscrolling ? "doomscroll_roulette" : firstOfDay ? "morning_roulette" : null;
+  if (key && seen.includes(key)) return true; // its card was shown before this launch
   if (frayed || doomscrolling) {
     openRoulette(null, frayed ? "Lots of overstimulation" : `${DOOM.streak} doomscroll launches in a row`, siteOpen);
     newNudge(frayed ? "frayed_roulette" : "doomscroll_roulette");
@@ -617,11 +639,45 @@ function tapRoulette() {
 }
 
 // ---------- actions ----------
+// What a launch at t costs, given the recent launches (opens already holds this one). Pure: openApp applies it, and
+// predictAutoNudge uses it to know before the tap's launch whether a roulette nudge is coming.
+function scoreLaunch(t, appKey, actId, opens) {
+  const act = INV.activities[actId];
+  let sw = 0, ck = 0, repeat = null;
+  if (act.weight > 0) {
+    // B3: 3+ distinct apps in 5 min, penalised at most once per window
+    const distinct = new Set(opens.filter((r) => r[0] >= t - SWITCH_WINDOW_MIN * MIN).map((r) => r[1])).size;
+    if (distinct >= SWITCH_APPS && (S.lastSwitchPenaltyAt == null || t - S.lastSwitchPenaltyAt >= SWITCH_WINDOW_MIN * MIN))
+      sw = INV.activities.app_switching.weight * POINTS_PER_WEIGHT;
+    // B4: the same app 3+ times in 10 min is a checking loop, penalised at most once per window per app
+    repeat = opens.filter((r) => r[1] === appKey).length;
+    const lastCheck = S.lastCheckPenaltyAt[appKey];
+    if (repeat >= CHECK_REPEATS && (lastCheck == null || t - lastCheck >= CHECK_WINDOW_MIN * MIN))
+      ck = (INV.activities.checking_loop ? INV.activities.checking_loop.weight : 6) * POINTS_PER_WEIGHT;
+  }
+  const mult = act.weight > 0 && lateNight(new Date(t)) ? nightMultFor(actId) : 1; // calming/neutral launches are never boosted
+  return { sw, ck, repeat, mult, points: (act.weight * POINTS_PER_WEIGHT + sw + ck) * mult };
+}
+// Which roulette nudge a launch right now would trigger on its own (same rules and priority as maybeRoulette), or null.
+function predictAutoNudge(appKey, actId) {
+  if (appKey === "roulette" || !INV.activities[actId]) return null; // the roulette itself is never held
+  const t = now(), before = decayed(t), act = INV.activities[actId];
+  const opens = S.opens.filter((r) => r[0] >= t - CHECK_WINDOW_MIN * MIN);
+  if (act.weight > 0) opens.push([t, appKey]);
+  const after = clamp(before + scoreLaunch(t, appKey, actId, opens).points);
+  const streak = DOOM.activities.includes(actId) ? (S.doomStreak || 0) + 1 : 0;
+  if (bandOf(before)[1] !== "frayed" && bandOf(after)[1] === "frayed") return "frayed_roulette";
+  if (streak > 0 && streak % DOOM.streak === 0) return "doomscroll_roulette";
+  const wd = currentWakeDay(), prevWd = [S.lastOpenWakeDay, store.get("lastOpenWD_" + userId)].filter(Boolean).sort().pop();
+  return actId !== "going_to_sleep" && prevWd !== wd ? "morning_roulette" : null;
+}
 function openApp(appKey, actId, opts = {}) {
-  // a mode with a nudge (obsessive scroll, RailOne) is held: its card comes first and the app opens from the card's Continue tap
-  const extraKey = INV.launchExtras && (INV.launchExtras[appKey] ? appKey : INV.launchExtras[actId] ? actId : null);
+  // a launch with a nudge (obsessive scroll, RailOne, or an automatic roulette one) is held: its card comes first and the app
+  // opens from the card's Continue tap
+  const seen = opts.seen || [];
   if (!tapOk(`${opts.fromCard ? "continue" : "launch"}:${appKey}|${actId}`)) return;
-  if (extraKey && !opts.fromCard) return holdLaunch(extraKey, appKey, actId);
+  const held = pendingNudge(appKey, actId, seen);
+  if (held) return holdLaunch(held, appKey, actId, seen);
   const a = INV.apps[appKey], act = INV.activities[actId];
   const url = INV.urlOverrides[`${appKey}|${actId}`] || a.url;
   // roulette modes that copy their own list, wait, then open the site (morning reflections, physical care)
@@ -633,24 +689,9 @@ function openApp(appKey, actId, opts = {}) {
   const before = settle(t);
   S.opens = S.opens.filter((r) => r[0] >= t - CHECK_WINDOW_MIN * MIN);
   if (act.weight > 0) S.opens.push([t, appKey]); // calming launches count as neither switching nor checking
-  let sw = 0, ck = 0, repeat = null;
-  if (act.weight > 0) {
-    // B3: 3+ distinct apps in 5 min, penalised at most once per window
-    const distinct = new Set(S.opens.filter((r) => r[0] >= t - SWITCH_WINDOW_MIN * MIN).map((r) => r[1])).size;
-    if (distinct >= SWITCH_APPS && (S.lastSwitchPenaltyAt == null || t - S.lastSwitchPenaltyAt >= SWITCH_WINDOW_MIN * MIN)) {
-      sw = INV.activities.app_switching.weight * POINTS_PER_WEIGHT;
-      S.lastSwitchPenaltyAt = t;
-    }
-    // B4: the same app 3+ times in 10 min is a checking loop, penalised at most once per window per app
-    repeat = S.opens.filter((r) => r[1] === appKey).length;
-    const lastCheck = S.lastCheckPenaltyAt[appKey];
-    if (repeat >= CHECK_REPEATS && (lastCheck == null || t - lastCheck >= CHECK_WINDOW_MIN * MIN)) {
-      ck = (INV.activities.checking_loop ? INV.activities.checking_loop.weight : 6) * POINTS_PER_WEIGHT;
-      S.lastCheckPenaltyAt[appKey] = t;
-    }
-  }
-  const mult = act.weight > 0 && lateNight(new Date(t)) ? nightMultFor(actId) : 1; // calming/neutral launches are never boosted
-  const points = (act.weight * POINTS_PER_WEIGHT + sw + ck) * mult;
+  const { sw, ck, repeat, mult, points } = scoreLaunch(t, appKey, actId, S.opens);
+  if (sw) S.lastSwitchPenaltyAt = t;
+  if (ck) S.lastCheckPenaltyAt[appKey] = t;
   S.level = clamp(before + points);
   S.doomStreak = DOOM.activities.includes(actId) ? (S.doomStreak || 0) + 1 : 0; // any other launch restarts the count
   // F2: first launch of the wake day (4 AM to 4 AM, or from the last wake), not of the calendar date
@@ -683,7 +724,7 @@ function openApp(appKey, actId, opts = {}) {
     openRoulette(copyList, COPY_MODE_NAMES[actId] || "Roulette", false, INV.roulette.delayMs);
     if (firstOfDay && actId === "roulette_morning") newNudge("morning_roulette");
     nudged = true;
-  } else nudged = maybeRoulette(before, S.level, doomscrolling, firstOfDay, appKey === "roulette");
+  } else nudged = maybeRoulette(before, S.level, doomscrolling, firstOfDay, appKey === "roulette", seen);
   if (!nudged && before <= 50 && S.level > 50) newNudge("loaded_band");
 }
 
@@ -824,7 +865,7 @@ function render() {
   $("sessQ").hidden = !pendingSession;
   if (pendingSession) $("sessQText").textContent = `How long were you on ${pendingSession.snap.app}?`;
   $("morning").hidden = !morningDue(t);
-  const ex = extraCard && INV && INV.launchExtras && INV.launchExtras[extraCard.key || extraCard.app];
+  const ex = extraCard && INV && extraOf(extraCard.key || extraCard.app);
   $("extraCard").hidden = !ex;
   if (ex) {
     const d = extraCard.done, steps = !!ex.opens; // a card with no companion app has just the roulette step
