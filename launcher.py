@@ -288,6 +288,8 @@ def do_open(s: dict, text: str) -> None:
             webbrowser.open(APPS[extra["opens"]][1])
         roulette_copy_mode(extra["roulette"])
     if not morning_mode:
+        if extra and extra.get("covers") == "doomscroll_roulette":
+            doomscrolling = False  # the mode's own nudge just offered the roulette
         maybe_roulette(level_before, s["level"], doomscrolling, first_of_day, site_open=app_key == "roulette")
     if url and not morning_mode:  # dummy launches (sleep, back to work) have no url and only log
         webbrowser.open(url)

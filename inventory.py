@@ -393,8 +393,13 @@ LAUNCH_EXTRAS = {
     "railone": {"opens": "swiggy", "roulette": "roulette_fruit", "rouletteLabel": "Fruit roulette (copies the list)",
                 "nudge": "Travelling by train? Order fruits for the journey."},
     "obsessive_scroll": {"roulette": "roulette_alternatives", "rouletteLabel": "Open roulette: other things to do (copies the list)",
-                         "nudge": "Obsessive scrolling? Try something else instead."},
+                         "nudge": "Obsessive scrolling? Try something else instead.", "covers": "doomscroll_roulette"},
 }
+# the same card on every doomscroll and reels/shorts option (all the infinite-scroll apps and the browsers); "covers": this card
+# already offers a roulette, so the doomscroll-streak roulette nudge isn't stacked on top of it
+for _act, _nudge in (("doomscroll", "Doomscrolling? Try something else instead."), ("short_videos", "Reels and shorts? Try something else instead.")):
+    LAUNCH_EXTRAS[_act] = dict(LAUNCH_EXTRAS["obsessive_scroll"], nudge=_nudge)
+
 ROULETTE_COPY_ACTIVITIES = list(ROULETTE_COPY_LISTS)
 
 # apps whose launches count as quad 2 time by default, without tapping the quad2 mode ("*" = every mode), and keep their
