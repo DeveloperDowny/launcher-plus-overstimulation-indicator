@@ -277,18 +277,20 @@ def do_open(s: dict, text: str) -> None:
     # a mode with a nudge does its side effects first (companion app, then the roulette with its list) and only then
     # launches the app: RailOne -> Swiggy + fruit roulette, then RailOne; obsessive scroll -> alternatives, then the browser
     extra = LAUNCH_EXTRAS.get(app_key) or LAUNCH_EXTRAS.get(act_id)
+    s["level"] = max(0.0, min(100.0, level_before + points))
+    # back-to-back doomscroll launches; any other launch (or a break) restarts the count
+    s["doom_streak"] = s.get("doom_streak", 0) + 1 if act_id in DOOMSCROLL_ACTIVITIES else 0
+    doomscrolling = s["doom_streak"] > 0 and s["doom_streak"] % DOOMSCROLL_STREAK == 0
+    # every side effect (nudges, companion app, roulette with its list) runs first, and only then the app opens
     if extra:
         typer.echo(typer.style(extra["nudge"], fg="yellow", bold=True))
         if extra.get("opens") and APPS[extra["opens"]][1]:
             webbrowser.open(APPS[extra["opens"]][1])
         roulette_copy_mode(extra["roulette"])
+    if not morning_mode:
+        maybe_roulette(level_before, s["level"], doomscrolling, first_of_day, site_open=app_key == "roulette")
     if url and not morning_mode:  # dummy launches (sleep, back to work) have no url and only log
         webbrowser.open(url)
-
-    s["level"] = max(0.0, min(100.0, level_before + points))
-    # back-to-back doomscroll launches; any other launch (or a break) restarts the count
-    s["doom_streak"] = s.get("doom_streak", 0) + 1 if act_id in DOOMSCROLL_ACTIVITIES else 0
-    doomscrolling = s["doom_streak"] > 0 and s["doom_streak"] % DOOMSCROLL_STREAK == 0
     log("open", s, level_before, s["level"], command=text, app=app_key, activity=act_id,
         activity_label=label, weight=weight, points_added=round(points, 1),
         switch_penalty=round(sw, 1), check_penalty=round(ck * mult, 1), repeat_count=repeat, late_night_mult=mult, url=url,
@@ -297,10 +299,6 @@ def do_open(s: dict, text: str) -> None:
     typer.echo(f"Level now:\n  {status_line(s['level'], s)}")
     if morning_mode:
         roulette_copy_mode(act_id)
-    elif extra:
-        pass  # its side effects already ran, before the launch
-    else:
-        maybe_roulette(level_before, s["level"], doomscrolling, first_of_day, site_open=app_key == "roulette")
 
 
 def do_show(s: dict) -> None:
