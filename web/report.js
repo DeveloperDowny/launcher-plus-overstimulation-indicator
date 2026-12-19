@@ -143,16 +143,18 @@ function levelAt(curve, t) {
 // Quad 2 (7 Habits: important, not urgent): the time of every session launched in an app's "quad 2" mode, wherever it
 // ran (apps, walks, work, ...). Recomputed from the saved sessions whenever a day is shown. Sessions whose end was
 // never seen count their assumed default length, kept apart from measured time like time in apps.
-const isQuad2 = (activity) => typeof activity === "string" && activity.startsWith("quad2_");
+// Headspace and the reading apps count as quad 2 by default (inventory quad2Default), keeping their calming weights
+const quad2Default = (app, activity) => { const d = INV && INV.quad2Default && INV.quad2Default[app]; return d === "*" || (Array.isArray(d) && d.includes(activity)); };
+const isQuad2 = (app, activity) => (typeof activity === "string" && activity.startsWith("quad2_")) || quad2Default(app, activity);
 function quad2Of(a) {
-  const ss = a.sessions.filter((s) => isQuad2(s.activity)), by = new Map();
+  const ss = a.sessions.filter((s) => isQuad2(s.app, s.activity)), by = new Map();
   for (const s of ss) {
     const x = by.get(s.app) || { app: s.app, measured: 0, assumed: 0, n: 0 };
     if (s.endedBy === "default") x.assumed += s.minutes; else x.measured += s.minutes;
     x.n++; by.set(s.app, x);
   }
   const apps = [...by.values()].sort((p, q) => q.measured + q.assumed - (p.measured + p.assumed));
-  return { launches: a.launches.filter((o) => isQuad2(o.activity)).length, sessions: ss.length,
+  return { launches: a.launches.filter((o) => isQuad2(o.app, o.activity)).length, sessions: ss.length,
     measured: r1(sum(apps, (x) => x.measured)), assumed: r1(sum(apps, (x) => x.assumed)), apps };
 }
 
@@ -176,7 +178,7 @@ function analyze(dayRows, day) {
     const s = r.session_key ? +r.session_key.split("|")[0] : r.t - (+r.session_minutes || 0) * MIN;
     return { start: s, end: s + (+r.session_minutes || 0) * MIN, app: r.app, activity: r.activity, minutes: +r.session_minutes || 0,
       endedBy: r.ended_by, weight: r.weight || 0, refund: +r.glance_refund || 0, levelStart: r.level_before, levelEnd: r.level_after,
-      points: +r.points_added || 0 };
+      points: +r.points_added || 0, workBuildup: +r.work_buildup || 0, workStretch: +r.work_stretch_min || 0 };
   });
   // "time in apps" is time in apps with a link: not Back to work, meals, walks or other log-only launches.
   // A session whose end was never seen counts its assumed default length: kept apart from measured time.
@@ -368,6 +370,9 @@ function takeaways(a, cmp) {
   { const q = quad2Of(a), tot = q.measured + q.assumed;
     t.push(q.launches ? `Quad 2 (important, not urgent): ${q.launches} launch${q.launches > 1 ? "es" : ""}, ${fmtMin(tot)} across ${q.apps.length} app${q.apps.length === 1 ? "" : "s"}${q.assumed ? ` (${fmtMin(q.assumed)} of it assumed)` : ""}.`
       : "No quad 2 time today: nothing was launched in quad 2 mode."); }
+  { const wb = sum(a.sessions, (x) => x.workBuildup), longest = Math.max(0, ...a.sessions.map((x) => x.workStretch));
+    if (wb > 0) t.push(`Long work stretches added ${r1(wb)} points (the longest ran ${fmtMin(longest)} without a break; the build-up starts after 25 min).`);
+    else if (longest) t.push(`Work stretches stayed under the 25-minute build-up (longest ${fmtMin(longest)}).`); }
   if (s.work) t.push(`Office work: ${fmtMin(s.work.minutes)} between ${fmtT(s.work.start)} and ${fmtT(s.work.end)}, in ${s.work.blocks.length} Back to work block${s.work.blocks.length > 1 ? "s" : ""}${s.work.assumed ? ` (${fmtMin(s.work.assumed)} of it assumed)` : ""}.`);
   if (s.timeInAppsAssumed) t.push(`Time in apps: ${fmtMin(s.timeInApps)} measured. Another ${fmtMin(s.timeInAppsAssumed)} is assumed: ${s.assumedSessions} session${s.assumedSessions > 1 ? "s" : ""} where you didn't come back to the launcher, so each counts its default length (20 min, 45 for streaming).`);
   if (s.glance > 0 && s.added > 0) t.push(`${s.glance} points (${Math.round((100 * s.glance) / s.added)}% of those added) came back as glance refunds: many launches were quick looks of under 10 seconds.`);

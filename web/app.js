@@ -33,6 +33,12 @@ const PER_MIN_PER_WEIGHT = 0.1;     // per-minute cost after grace = weight * th
 const SESSION_DEFAULT_MIN = 20;     // assumed session length when the real length is unknown
 const SESSION_MAX_MIN = 90;         // upper bound for "the whole time" answers
 // every launch except "going to sleep" (that's rest, the wake event covers it) opens a session, so its time is recorded
+// work build-up: in a long stretch of Back to work the level keeps rising once 25 min have passed since the last break
+const WORK_GRACE_MIN = 25;          // the first 25 min of a stretch are fine
+const WORK_BASE_PER_MIN = 0.1;      // points per minute just past 25 min (decay is off in that time)...
+const WORK_GROWTH = 0.005;          // ...rising by this much each further minute (about +7 after 1 h, +32 after 2 h, +75 after 3 h)
+const WORK_RESET_GAP_MIN = 5;       // 5+ min away from work (or a break tap) starts a new stretch
+const WORK_ANSWER_MAX_MIN = 240;    // "the whole time" for a Back to work can be this long (other apps: SESSION_MAX_MIN)
 // penalties (B3, B4)
 const CHECK_REPEATS = 3;            // same app this many times...
 const CHECK_WINDOW_MIN = 10;        // ...within this many minutes = checking loop
@@ -91,11 +97,25 @@ let lastTap = null, feelTouched = false, promptTouched = false, pendingFeel = nu
 let rouletteText = null, showRoulette = false, morningAns = {};
 // a launch's reminder card (RailOne: buy fruits for the train). A phone browser opens one new tab per tap, and the
 // page may reload after a trip to another app, so each step is its own tap and the card is kept in localStorage.
-let extraCard = null;      // {key, at, done: {opens, roulette}}; key is the app (RailOne) or activity (obsessive scroll) in launchExtras
+let extraCard = null;      // {key, app, act, at, done: {opens, roulette}}; key is the app (RailOne) or activity (obsessive scroll) in launchExtras;
+                           // app/act is the launch being held until the card's Continue (cards from before this change have no act)
 const EXTRA_CARD_HOURS = 3;
 function setExtraCard(c) { extraCard = c; if (c) store.set("extraCard_" + userId, JSON.stringify(c)); else store.del("extraCard_" + userId); render(); }
 function loadExtraCard() {
   try { const c = JSON.parse(store.get("extraCard_" + userId) || "null"); extraCard = c && now() - c.at < EXTRA_CARD_HOURS * 3600000 ? c : null; } catch { extraCard = null; }
+}
+function holdLaunch(extraKey, appKey, actId) {
+  const x = INV.launchExtras[extraKey];
+  newNudge(`${extraKey}_card`); // logged, so its outcome (roulette, ignored...) can be measured
+  setExtraCard({ key: extraKey, app: appKey, act: actId, at: now(), done: {} });
+  toast(`${x.nudge} Your ${appKey} launch waits until you continue.`);
+  render();
+}
+function continueHeld() {
+  const c = extraCard;
+  if (!c || !c.act) return;
+  setExtraCard(null);
+  openApp(c.app, c.act, { fromCard: true });
 }
 function extraStep(step) {
   const c = extraCard, x = c && INV.launchExtras && INV.launchExtras[c.key || c.app];
@@ -118,6 +138,7 @@ function freshState(t) {
     lastSwitchPenaltyAt: null, lastCheckPenaltyAt: {}, doomStreak: 0, lastOpenWakeDay: null,
     session: null,                     // {app, activity, weight, mult, startedAt, levelAtStart, launchPoints, device}
     lastClosedSessionKey: null,        // "<startedAt>|<app>" of the last session_end, so a session is closed once
+    work: null,                        // {min, endedAt}: minutes in the current Back to work stretch and when its last block ended
     orphan: null,                      // a launch from long ago whose session_end was never logged; closed with the default length
     breakStartedAt: null, levelAtBreakStart: null, restStartAt: null,
     wakeDay: null, lastWakeDay: null, wakeAt: null, lastSleepLogAt: null,
@@ -232,6 +253,10 @@ function idleRest(t) {
 }
 function decayed(t = now()) {
   if (S.breakStartedAt != null) return restOutcome(S.levelAtBreakStart, (t - S.breakStartedAt) / MIN, REST_CAP_MIN, t).after; // projected
+  if (S.session && isWorkApp(S.session.app)) { // a work block: the level rises live once the stretch passes 25 min
+    const m = Math.min(WORK_ANSWER_MAX_MIN, Math.max(0, (t - S.session.startedAt) / MIN)), w = workBuildup(S.session.workStart || 0, m);
+    return clamp(S.session.levelAtStart - DECAY_PER_MIN * (m - w.post) + w.points);
+  }
   if (S.session && S.session.weight > 0) { // B1: no decay while still in a stimulating app, up to its default length
     const past = (t - S.session.startedAt) / MIN - defaultMinFor(S.session.app); // beyond that nobody knows it's still going on
     return past <= 0 ? S.level : Math.max(0, S.level - DECAY_PER_MIN * past);
@@ -248,7 +273,7 @@ function currentWakeDay() {
   if (!S.wakeDay || (Date.parse(fallback) - Date.parse(S.wakeDay)) / 86400000 >= 2) return fallback;
   return S.wakeDay;
 }
-function resetWindows() { S.opens = []; S.lastSwitchPenaltyAt = null; S.lastCheckPenaltyAt = {}; S.doomStreak = 0; S.highPrompted = false; }
+function resetWindows() { S.work = null; S.opens = []; S.lastSwitchPenaltyAt = null; S.lastCheckPenaltyAt = {}; S.doomStreak = 0; S.highPrompted = false; }
 
 // ---------- rebuild state from the newest events (pure; try it in the console) ----------
 function deriveState(events, nowMs, firstTs = null) {
@@ -265,6 +290,14 @@ function deriveState(events, nowMs, firstTs = null) {
   }
   // a rest resets the switching/checking windows and the doomscroll streak (pre-change "break" rows were instant rests)
   const isRest = (e) => ["break_end", "auto_break", "wake"].includes(e.event) || (e.event === "break" && !e.scoring_version);
+  for (const e of ev) { // the work stretch: the newest Back to work session_end since the last break or rest
+    if (isRest(e) || e.event === "break") break;
+    if (e.event === "session_end" && isWorkApp(e.app) && e.work_stretch_min != null) {
+      const start = e.session_key ? +e.session_key.split("|")[0] : e.t - (+e.session_minutes || 0) * MIN;
+      st.work = { min: +e.work_stretch_min, endedAt: start + (+e.session_minutes || 0) * MIN };
+      break;
+    }
+  }
   for (const e of ev) { // open session: newest launch not closed by anything later (a bedtime log opens none)
     if (["session_end", "break", "break_end", "auto_break", "wake", "feel"].includes(e.event)) break;
     if (e.event !== "open") continue;
@@ -273,6 +306,7 @@ function deriveState(events, nowMs, firstTs = null) {
       const snap = { app: e.app, activity: e.activity, weight: e.weight || 0, levelAtStart: e.level_after, startedAt: e.t,
         mult, launchPoints: (e.weight || 0) * POINTS_PER_WEIGHT * mult,
         device: +store.get("sessionStart_" + e.user_id) === e.t ? DEVICE_ID : null };
+      if (isWorkApp(e.app)) snap.workStart = st.work && e.t - st.work.endedAt < WORK_RESET_GAP_MIN * MIN && e.t >= st.work.endedAt ? st.work.min : 0;
       if (nowMs - e.t < SESSION_MAX_MIN * MIN) st.session = snap;
       else st.orphan = snap; // nobody came back to close it: log it with the default length at the next action
     }
@@ -367,18 +401,33 @@ async function refreshFromServer() {
 }
 
 // ---------- sessions (B1, B2) ----------
+const isWorkApp = (app) => app === "back to work";
+// s0: minutes already in the stretch before this block; m: this block's minutes. Past WORK_GRACE_MIN the level builds
+// up at a rate that grows with every minute, and plain decay does not run in those minutes.
+function workBuildup(s0, m) {
+  const x0 = Math.max(WORK_GRACE_MIN, s0), x1 = s0 + m;
+  if (x1 <= x0) return { post: 0, points: 0 };
+  const d0 = x0 - WORK_GRACE_MIN, d1 = x1 - WORK_GRACE_MIN;
+  return { post: x1 - x0, points: WORK_BASE_PER_MIN * (d1 - d0) + (WORK_GROWTH * (d1 * d1 - d0 * d0)) / 2 };
+}
 function applySession(snap, minutes) {
-  const cost = Math.max(0, minutes - SESSION_GRACE_MIN) * snap.weight * PER_MIN_PER_WEIGHT * snap.mult;
-  const level = clamp(snap.weight > 0 ? snap.levelAtStart + cost : snap.levelAtStart - DECAY_PER_MIN * minutes + cost);
+  let cost = Math.max(0, minutes - SESSION_GRACE_MIN) * snap.weight * PER_MIN_PER_WEIGHT * snap.mult, level, work = null;
+  if (isWorkApp(snap.app)) {
+    const w = workBuildup(snap.workStart || 0, minutes);
+    work = { stretch: (snap.workStart || 0) + minutes, buildup: w.points };
+    cost += w.points;
+    level = clamp(snap.levelAtStart - DECAY_PER_MIN * (minutes - w.post) + cost);
+  } else level = clamp(snap.weight > 0 ? snap.levelAtStart + cost : snap.levelAtStart - DECAY_PER_MIN * minutes + cost);
   const end = snap.startedAt + minutes * MIN;
   S.level = level; S.updatedAt = end; S.restStartAt = end; // decay and rest start when the session ended
-  return { cost, level };
+  return { cost, level, work };
 }
 const sessionKey = (snap) => snap.startedAt + "|" + snap.app;
 function logSessionEnd(snap, minutes, endedBy) {
   const key = sessionKey(snap);
   if (S.lastClosedSessionKey === key) return; // F3-0: already closed in this tab (or one that broadcast it)
-  const { cost } = applySession(snap, minutes);
+  const { cost, work } = applySession(snap, minutes);
+  if (work) S.work = { min: work.stretch, endedAt: snap.startedAt + minutes * MIN };
   // F3-A: a measured session under GLANCE_SEC hands back part of the launch points (penalties are kept)
   let refund = 0;
   if (GLANCE_ON && (endedBy === "return" || endedBy === "next_action") && snap.weight > 0 && minutes * 60 < GLANCE_SEC) {
@@ -389,7 +438,8 @@ function logSessionEnd(snap, minutes, endedBy) {
   log("session_end", snap.levelAtStart, S.level, { command: "(session end)", app: snap.app, activity: snap.activity,
     activity_label: INV && INV.activities[snap.activity] ? INV.activities[snap.activity].label : null, weight: snap.weight,
     points_added: round1(cost), session_minutes: round1(minutes), ended_by: endedBy, session_key: key,
-    glance_refund: refund ? round1(refund) : null });
+    glance_refund: refund ? round1(refund) : null,
+    work_stretch_min: work ? round1(work.stretch) : null, work_buildup: work ? round1(work.buildup) : null });
 }
 function closeSession(t, reason) { // reason: return | next_action
   const snap = S.session;
@@ -415,8 +465,8 @@ function resolvePending(minutes, endedBy) {
 }
 function answerSession(choice) {
   if (!pendingSession) return;
-  const gap = pendingSession.gap;
-  resolvePending(choice === "all" ? Math.min(gap, SESSION_MAX_MIN) : Math.min(+choice, gap), "answered");
+  const gap = pendingSession.gap, cap = isWorkApp(pendingSession.snap.app) ? WORK_ANSWER_MAX_MIN : SESSION_MAX_MIN;
+  resolvePending(choice === "all" ? Math.min(gap, cap) : Math.min(+choice, gap), "answered");
   render();
 }
 
@@ -454,7 +504,7 @@ function restCheck(t, lastEventBefore) {
 function startBreak(t) {
   const level = settle(t);
   log("break", level, level, { command: "take break", break_at: iso(t) });
-  S.breakStartedAt = t; S.levelAtBreakStart = level;
+  S.breakStartedAt = t; S.levelAtBreakStart = level; S.work = null;
   toast(`Break started. Counts up to ${REST_CAP_MIN} min. Full effect at ${BREAK_FULL_MIN} min.`);
 }
 function endBreak(t) {
@@ -567,17 +617,17 @@ function tapRoulette() {
 }
 
 // ---------- actions ----------
-function openApp(appKey, actId) {
-  if (!tapOk(`launch:${appKey}|${actId}`)) return;
+function openApp(appKey, actId, opts = {}) {
+  // a mode with a nudge (obsessive scroll, RailOne) is held: its card comes first and the app opens from the card's Continue tap
+  const extraKey = INV.launchExtras && (INV.launchExtras[appKey] ? appKey : INV.launchExtras[actId] ? actId : null);
+  if (!tapOk(`${opts.fromCard ? "continue" : "launch"}:${appKey}|${actId}`)) return;
+  if (extraKey && !opts.fromCard) return holdLaunch(extraKey, appKey, actId);
   const a = INV.apps[appKey], act = INV.activities[actId];
   const url = INV.urlOverrides[`${appKey}|${actId}`] || a.url;
   // roulette modes that copy their own list, wait, then open the site (morning reflections, physical care)
   const copyList = INV.roulette && INV.roulette.copyLists && INV.roulette.copyLists[actId];
   const copyMode = !!copyList;
   if (url && !copyMode) window.open(url, "_blank", "noopener"); // must happen synchronously inside the tap; dummy launches have no url
-  // some launches bring a reminder card with next steps (RailOne -> Swiggy, then the fruit roulette)
-  const extraKey = INV.launchExtras && (INV.launchExtras[appKey] ? appKey : INV.launchExtras[actId] ? actId : null);
-  const extra = extraKey && INV.launchExtras[extraKey];
   if (url && store.get("debugSessions")) sessionDiag = { app: appKey, at: performance.now(), hiddenAt: null };
   const t = beginAction("launch", { app: appKey, weight: act.weight });
   const before = settle(t);
@@ -623,6 +673,8 @@ function openApp(appKey, actId) {
     // startedAt is the logged row's own ts, so a tab that rebuilds this session from the server derives the same session_key
     S.session = { app: appKey, activity: actId, weight: act.weight, mult, startedAt: loggedAt, levelAtStart: S.level,
       launchPoints: act.weight * POINTS_PER_WEIGHT * mult, device: DEVICE_ID }; // launchPoints: what a glance hands half of back
+    // Back to work continues the work stretch unless you were away 5+ min (or took a break, which cleared S.work)
+    if (isWorkApp(appKey)) S.session.workStart = S.work && t - S.work.endedAt < WORK_RESET_GAP_MIN * MIN ? S.work.min : 0;
     store.set("sessionStart_" + userId, String(loggedAt));
   }
   finishAction(t);
@@ -632,7 +684,6 @@ function openApp(appKey, actId) {
     if (firstOfDay && actId === "roulette_morning") newNudge("morning_roulette");
     nudged = true;
   } else nudged = maybeRoulette(before, S.level, doomscrolling, firstOfDay, appKey === "roulette");
-  if (extra) setExtraCard({ key: extraKey, at: t, done: {} });
   if (!nudged && before <= 50 && S.level > 50) newNudge("loaded_band");
 }
 
@@ -777,7 +828,13 @@ function render() {
   $("extraCard").hidden = !ex;
   if (ex) {
     const d = extraCard.done, steps = !!ex.opens; // a card with no companion app has just the roulette step
+    const held = !!extraCard.act, allDone = (!steps || d.opens) && d.roulette;
     $("extraText").textContent = ex.nudge;
+    $("extraHold").hidden = !held;
+    if (held) $("extraHold").textContent = `${extraCard.app} is not launched yet.`;
+    $("extraGo").hidden = !held;
+    if (held) { $("extraGo").textContent = `Continue to ${extraCard.app}`; $("extraGo").className = allDone ? "" : "ghost"; }
+    $("extraDone").textContent = held ? "Cancel" : "Done";
     $("extraOpen").hidden = !steps;
     if (steps) $("extraOpen").textContent = `${d.opens ? "✓" : "1 ·"} Open ${ex.opens}`;
     $("extraRoulette").textContent = `${d.roulette ? "✓" : steps ? "2 ·" : ""} ${ex.rouletteLabel || "Open roulette (copies the list)"}`.trim();
@@ -890,6 +947,7 @@ function wire() {
   document.querySelectorAll("[data-morning]").forEach((b) => (b.onclick = () => answerMorning(...b.dataset.morning.split(":"))));
   $("morningSkip").onclick = skipMorning;
   // the reminder card's buttons are ordinary launches, so they are logged and timed like any other
+  $("extraGo").onclick = continueHeld;
   $("extraOpen").onclick = () => extraStep("opens");
   $("extraRoulette").onclick = () => extraStep("roulette");
   $("extraDone").onclick = () => setExtraCard(null);

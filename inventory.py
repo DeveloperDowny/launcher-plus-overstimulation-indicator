@@ -106,7 +106,7 @@ Gently bring attention to current task, 1"""
 # the first launch of each day copies this list (instead of the calming one) and opens the roulette;
 # copied verbatim, so the "$" stand-ins and repeated lines are as supplied
 ROULETTE_MORNING_CLIPBOARD = """As humans$ it's natural to experience challenging emotions. We can ignore them$ resist them$ or use them to better understand the mind., 1
-The more we can notice when the mind wants to be somewhere else more 'me-time' we discover in our life., 1
+The more we can notice when the mind wants to be somewhere else more 'me-time' we discover in our life., 2
 By observing our resistance to challenging emotions we both suffering and prevent the emotion from escalating, 1
 Emotions come and go$ but there's something deeper. If we listen$ we sense of inner peace and calm., 1
 It is in letting go of expectation$ allowing the mind to be free$ that we discover a sense of ease., 1
@@ -122,7 +122,6 @@ So much of confusion arises from choice. When we simplify life and reduce these 
 Only in realizing the simple truth of our shared human condition can we discover inner and outer peace., 1
 Love for others and love for one's self are the same. We often lean toward one over the other but meditation shows us there's room for both., 1
 Finding the time to look after the mind is incredibly serious$ yet ultimately it's about taking ourselves a little less seriously., 1
-Finding the time to look after the mind is incredibly serious$ yet ultimately it's about taking ourselves a little less seriously., 1
 So long as we are talking$ there is no room to listen. So long as the mind is busy$ there is no room for quiet., 1
 When we train the mind$ we're learning to listen$ not just to our thoughts and feelings$ but also to those around us., 1
 If we know how to listen to our intuition$ and if we learn to trust that feeling$ then we know which way to go., 1
@@ -133,10 +132,17 @@ To live wisely is to keep death by our side$ appreciating each precious moment a
 We meditate to remind ourselves that$ like the blue sky$ our enlightened nature is always with us. Even when it's obscured by clouds., 1
 Meditation helps us feel accepted and heard. We don't have to solve anything. We just need to listen with kindness., 1
 So long as we want a troubling emotion to leave us$ we give it renewed attention and energy to stay., 1
-does not mean we are awake. Just Just because our eyes are open$ because our eyes are closed$ does not mean we are asleep., 1
+Just because our eyes are open$ does not mean we are awake. Just because our eyes are closed$ does not mean we are asleep., 1
 Although the attitude of meditation is effortless$ the commitment to sit each day requires an undeniable effort$ however gentle., 1
 Everything we do$ say$ and think$ impacts our world. Our potential is for change., 1
-What we do in life isn't so important. It's the way we choose to live and the way we connect with those around us that matters most., 1"""
+What we do in life isn't so important. It's the way we choose to live and the way we connect with those around us that matters most., 1
+Striving to be liked by each and every person is ultimately fruitless. ease with yourself., 1
+It's not enough to only be calm when we meditate. The real journey is bringing that calm into every other area of life., 1
+When we meditate$ we practice approaching the mind with curiosity and kindness. This is a good way to approach the rest of the day too., 1
+No amount of meditation will help prevent harm if we are living in a destructive environment., 1
+We are not listening to the mind to find a solution$ but rather for it to be heard and understood., 1
+The essence of meditation is to notice things as they are$ not how we want them to be., 1
+In meditation we must let go of everything$ even those experiences we deem to be special. Putting them down$ we continue on our way., 1"""
 
 # the first launch of the day, and the roulette "morning" mode, copy the morning list, wait this long, then open the site
 ROULETTE_DELAY_S = 1.0
@@ -391,6 +397,11 @@ LAUNCH_EXTRAS = {
 }
 ROULETTE_COPY_ACTIVITIES = list(ROULETTE_COPY_LISTS)
 
+# apps whose launches count as quad 2 time by default, without tapping the quad2 mode ("*" = every mode), and keep their
+# calming weights: Headspace and the reading apps. Kindle's learning mode is not in the list (it is its own thing).
+QUAD2_DEFAULT = {"headspace": "*", "reading": "*", "libby": "*", "google play books": "*", "poetry foundation": "*",
+                 "audible": "*", "storytel": "*", "kindle": ["kindle_reading", "kindle_bedtime", "calm_reading"]}
+
 # streaming (OTT) apps: when the real length of a session is unknown, assume this long instead of the default 20 min
 OTT_APPS = ["netflix", "prime video", "hotstar", "sonyliv", "zee5", "mx player", "disney+", "apple tv", "hbo max", "hulu", "crunchyroll"]
 OTT_DEFAULT_SESSION_MIN = 45
@@ -620,6 +631,7 @@ if __name__ == "__main__":  # regenerate web/inventory.json
         "roulette": {"url": ROULETTE_URL, "clipboard": ROULETTE_CLIPBOARD, "morning": ROULETTE_MORNING_CLIPBOARD,
                      "delayMs": int(ROULETTE_DELAY_S * 1000), "copyActivities": ROULETTE_COPY_ACTIVITIES, "copyLists": ROULETTE_COPY_LISTS},
         "launchExtras": LAUNCH_EXTRAS,
+        "quad2Default": QUAD2_DEFAULT,
         "doomscroll": {"activities": DOOMSCROLL_ACTIVITIES, "streak": DOOMSCROLL_STREAK},
         "nightMult": NIGHT_MULT,
         "sessionDefaultMin": {**{app: OTT_DEFAULT_SESSION_MIN for app in OTT_APPS}, "back to work": WORK_DEFAULT_SESSION_MIN},
