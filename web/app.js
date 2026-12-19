@@ -118,7 +118,8 @@ const extraOf = (key) => (INV.launchExtras && INV.launchExtras[key]) || AUTO_NUD
 // seen: cards already shown for this launch, so Continue leads on to the next card or to the launch itself.
 function pendingNudge(appKey, actId, seen) {
   const own = INV.launchExtras && (INV.launchExtras[appKey] ? appKey : INV.launchExtras[actId] ? actId : null);
-  return [own, predictAutoNudge(appKey, actId)].find((k) => k && !seen.includes(k)) || null;
+  const covered = own && INV.launchExtras[own].covers; // the mode's own card already offers a roulette: no second card for it
+  return [own, predictAutoNudge(appKey, actId)].find((k) => k && k !== covered && !seen.includes(k)) || null;
 }
 function holdLaunch(key, appKey, actId, seen) {
   const x = extraOf(key);
@@ -131,7 +132,7 @@ function continueHeld() {
   const c = extraCard;
   if (!c || !c.act) return;
   setExtraCard(null);
-  openApp(c.app, c.act, { fromCard: true, seen: [...(c.seen || []), c.key] });
+  openApp(c.app, c.act, { fromCard: true, seen: [...(c.seen || []), c.key, ...(extraOf(c.key).covers ? [extraOf(c.key).covers] : [])] });
 }
 function extraStep(step) {
   const c = extraCard, x = c && extraOf(c.key || c.app);
