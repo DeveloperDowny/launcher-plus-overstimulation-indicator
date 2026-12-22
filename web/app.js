@@ -113,7 +113,7 @@ const AUTO_NUDGES = {
   doomscroll_roulette: { get nudge() { return `${DOOM.streak} doomscroll launches in a row. Try something calming instead.`; }, // DOOM comes from inventory.json
     rouletteLabel: "Open roulette: calming ideas (copies the list)", get why() { return `${DOOM.streak} doomscroll launches in a row`; }, list: () => null, delay: () => 0 },
 };
-const extraOf = (key) => (INV.launchExtras && INV.launchExtras[key]) || AUTO_NUDGES[key];
+const extraOf = (key, card) => (INV && INV.launchExtras && INV.launchExtras[key]) || AUTO_NUDGES[key] || (card && card.info) || null; // card.info: the copy taken when it was held
 // the nudge that must be shown before this launch: the mode's own (obsessive scroll, RailOne), then an automatic roulette one.
 // seen: cards already shown for this launch, so Continue leads on to the next card or to the launch itself.
 function pendingNudge(appKey, actId, seen) {
@@ -124,7 +124,7 @@ function pendingNudge(appKey, actId, seen) {
 function holdLaunch(key, appKey, actId, seen) {
   const x = extraOf(key);
   newNudge(AUTO_NUDGES[key] ? key : `${key}_card`); // logged, so its outcome (roulette, ignored...) can be measured
-  setExtraCard({ key, app: appKey, act: actId, at: now(), done: {}, seen });
+  setExtraCard({ key, app: appKey, act: actId, at: now(), done: {}, seen, info: AUTO_NUDGES[key] ? null : { ...x } });
   toast(`${x.nudge} Your ${appKey} launch waits until you continue.`);
   render();
 }
@@ -132,10 +132,10 @@ function continueHeld() {
   const c = extraCard;
   if (!c || !c.act) return;
   setExtraCard(null);
-  openApp(c.app, c.act, { fromCard: true, seen: [...(c.seen || []), c.key, ...(extraOf(c.key).covers ? [extraOf(c.key).covers] : [])] });
+  openApp(c.app, c.act, { fromCard: true, seen: [...(c.seen || []), c.key, ...((extraOf(c.key, c) || {}).covers ? [extraOf(c.key, c).covers] : [])] });
 }
 function extraStep(step) {
-  const c = extraCard, x = c && extraOf(c.key || c.app);
+  const c = extraCard, x = c && extraOf(c.key || c.app, c);
   if (!x) return;
   if (AUTO_NUDGES[c.key]) { // copy the list and open the roulette, like the level card's roulette button
     if (!tapOk("auto_roulette")) return;
@@ -416,7 +416,14 @@ async function refreshFromServer() {
     const queued = JSON.parse(store.get("pending") || "[]")
       .filter((q) => q.table === "events" && q.row.user_id === userId).map((q) => Date.parse(q.row.ts));
     const localNewest = Math.max(S.lastEventAt || 0, ...queued);
-    if (st.lastEventAt && st.lastEventAt > localNewest) { S = st; pendingSession = null; render(); }
+    if (st.lastEventAt && st.lastEventAt > localNewest) {
+      // another device logged something: adopt its state, but keep the question on screen ("how long were you on X?")
+      // unless the server already has that session closed
+      const keep = pendingSession && st.lastClosedSessionKey !== sessionKey(pendingSession.snap) ? pendingSession : null;
+      const nudge = S.nudge && !st.nudge && now() - S.nudge.at <= NUDGE_WINDOW_MIN * MIN ? S.nudge : null; // a live nudge this device logged
+      S = st; pendingSession = keep; if (nudge) S.nudge = nudge;
+      render();
+    }
   } catch { /* offline: keep local state */ }
   refreshing = false;
 }
@@ -768,7 +775,7 @@ function setFeel(v, confirmed, source = "self") {
   const before = settle(t);
   S.level = v;
   log("feel", before, v, { command: "feel", felt: v, computed_level: Math.round(before), feel_confirmed: confirmed, feel_source: source });
-  if (source !== "self") { promptShown = null; promptTouched = false; }
+  if (source !== "self") { promptShown = null; promptTouched = false; savePrompt(); }
   lastFeel = { felt: v, computed: Math.round(before) };
   $("accQ").textContent = `The app estimated ${lastFeel.computed}% and you said ${v}%. Was the estimate:`;
   $("accBox").hidden = false;
@@ -806,10 +813,14 @@ function maybeShowPrompt(t) { // held while a morning card or an unresolved nudg
   const day = currentWakeDay();
   store.set("promptCount_" + userId, JSON.stringify({ day, n: (c.day === day ? c.n : 0) + 1 }));
   store.set("promptLastAt_" + userId, String(t));
-  promptShown = source; promptTouched = false;
+  promptShown = source; promptTouched = false; savePrompt();
   $("promptFeel").value = 50; $("promptVal").textContent = "50"; // no carry-over from the last answer
 }
-function skipPrompt() { promptShown = null; $("promptConfirm").hidden = true; render(); }
+function savePrompt() { if (promptShown) store.set("promptShown_" + userId, JSON.stringify({ source: promptShown, at: now() })); else store.del("promptShown_" + userId); }
+function loadPrompt() { // a check-in prompt still waiting after a reload (the phone browser may refresh the page when you come back)
+  try { const p = JSON.parse(store.get("promptShown_" + userId) || "null"); if (p && now() - p.at < 30 * MIN) { promptShown = p.source; promptTouched = false; } else store.del("promptShown_" + userId); } catch {}
+}
+function skipPrompt() { promptShown = null; savePrompt(); $("promptConfirm").hidden = true; render(); }
 
 // A6: context never changes the level; it's for analysis
 function logContext(tag, value, t) {
@@ -866,7 +877,7 @@ function render() {
   $("sessQ").hidden = !pendingSession;
   if (pendingSession) $("sessQText").textContent = `How long were you on ${pendingSession.snap.app}?`;
   $("morning").hidden = !morningDue(t);
-  const ex = extraCard && INV && extraOf(extraCard.key || extraCard.app);
+  const ex = extraCard && extraOf(extraCard.key || extraCard.app, extraCard);
   $("extraCard").hidden = !ex;
   if (ex) {
     const d = extraCard.done, steps = !!ex.opens; // a card with no companion app has just the roulette step
@@ -943,6 +954,7 @@ async function start(id) {
   await invP;
   S = await stateP;
   if (!S) { toast("Can't reach server; starting fresh."); S = freshState(now()); }
+  promptShown = null; promptTouched = false; loadPrompt();
   loadExtraCard(); // a reminder card from before a reload (e.g. after RailOne opened the Play Store app)
   render(); flush();
 }
@@ -964,6 +976,14 @@ function wire() {
   $("loginForm").addEventListener("submit", (e) => { e.preventDefault(); go(); });
   $("uid").addEventListener("input", () => { $("loginErr").textContent = ""; });
   $("search").oninput = renderApps;
+  $("search").addEventListener("keydown", (e) => { // Enter: the first match, in its default mode
+    if (e.key !== "Enter" || !INV) return;
+    const f = $("search").value.trim().toLowerCase();
+    if (!f) return;
+    e.preventDefault();
+    const hit = Object.entries(INV.apps).find(([key, a]) => (key + " " + a.aliases.join(" ")).toLowerCase().includes(f));
+    if (hit) openApp(hit[0], hit[1].default);
+  });
   $("feel").oninput = () => {
     $("feelVal").textContent = $("feel").value;
     feelTouched = true; $("feelConfirm").hidden = true; pendingFeel = null;
