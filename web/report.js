@@ -12,8 +12,8 @@ const bandOf = (l) => BANDS.find((b) => l <= b[0])[1];
 const LATE_START = 22, LATE_END = 5; // the launcher's late-night window (stimulating launches count 1.5x)
 const DIMENSIONS = [ // checked list: what counts as done for each dimension
   { key: "mental", name: "Mental", what: "7 Habits logged", test: (o) => o.app === "7-habits", need: 1 },
-  { key: "physical", name: "Physical", what: "Surya namaskar logged, or Roulette physical care done",
-    test: (o) => o.app === "surya namaskar" || (o.app === "roulette" && o.activity === "roulette_physical_care"), need: 1 },
+  { key: "physical", name: "Physical", what: "Surya namaskar or Pickleball logged, or Roulette physical care done",
+    test: (o) => o.app === "surya namaskar" || o.app === "pickleball" || (o.app === "roulette" && o.activity === "roulette_physical_care"), need: 1 },
   { key: "spiritual", name: "Spiritual", what: "Bhagwat Gita launched", test: (o) => o.app === "gita a day", need: 1 },
   { key: "social", name: "Social", what: "WhatsApp trusted mode more than 10 times, or a trusted call or video call",
     test: (o) => o.app === "whatsapp" && o.activity === "trusted_msg", need: 11,
