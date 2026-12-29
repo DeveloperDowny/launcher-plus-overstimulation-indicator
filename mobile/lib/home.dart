@@ -97,12 +97,14 @@ class _TopBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) => Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-        Row(children: [
-          Expanded(child: Text(model.user ?? '', style: const TextStyle(fontWeight: FontWeight.w700))),
-          TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReportPage(model))), child: const Text('Day report')),
-          TextButton(onPressed: () => openHelp(context, model), child: const Text('Help')),
-          TextButton(onPressed: () => _switch(context), child: const Text('Switch ID')),
-        ]),
+        SizedBox(width: double.infinity, child: Wrap(alignment: WrapAlignment.spaceBetween, crossAxisAlignment: WrapCrossAlignment.center, children: [ // two lines with large text
+          Text(model.user ?? '', style: const TextStyle(fontWeight: FontWeight.w700)),
+          Wrap(children: [
+            TextButton(onPressed: () => Navigator.of(context).push(MaterialPageRoute<void>(builder: (_) => ReportPage(model))), child: const Text('Day report')),
+            TextButton(onPressed: () => openHelp(context, model), child: const Text('Help')),
+            TextButton(onPressed: () => _switch(context), child: const Text('Switch ID')),
+          ]),
+        ])),
         if (model.waiting > 0 && model.offline) Muted('Offline · ${model.waiting} waiting to be sent', key: const Key('waiting')),
       ]);
 }
@@ -198,7 +200,7 @@ class _FeelState extends State<_Feel> {
     }
     void submit() => e.submitFeel(widget.card, _v);
     return Column(crossAxisAlignment: CrossAxisAlignment.start, children: [
-      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Muted('0%'), Text('$_v% overstimulated', style: const TextStyle(fontWeight: FontWeight.w700)), const Muted('100%')]),
+      Row(mainAxisAlignment: MainAxisAlignment.spaceBetween, children: [const Muted('0%'), Flexible(child: Text('$_v% overstimulated', textAlign: TextAlign.center, style: const TextStyle(fontWeight: FontWeight.w700))), const Muted('100%')]),
       Slider(key: Key(self ? 'feel' : 'promptFeel'), value: _v.toDouble(), max: 100, divisions: 100, semanticFormatterCallback: (v) => '${v.round()}% overstimulated',
         onChanged: (v) {
           setState(() {

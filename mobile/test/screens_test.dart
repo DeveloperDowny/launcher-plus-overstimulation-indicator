@@ -43,13 +43,15 @@ void main() {
     });
   }
 
-  for (final dark in [false, true]) {
-    testWidgets('the screens, ${dark ? 'dark' : 'light'}', (t) async {
+  for (final (dark, scale) in [(false, 1.0), (true, 1.0), (false, 1.6)]) { // 1.6: a small phone set to large text
+    testWidgets('the screens, ${dark ? 'dark' : 'light'}, text x$scale', (t) async {
       rootBundle.clear(); // its cache belongs to the previous test's zone
-      if (folder != null) await t.runAsync(loadFonts);
-      final suffix = dark ? '-dark' : '';
+      await t.runAsync(loadFonts);
+      t.platformDispatcher.textScaleFactorTestValue = scale;
+      final width = scale > 1 ? 320.0 : 390.0;
+      final suffix = dark ? '-dark' : scale > 1 ? '-large' : '';
       t.view
-        ..physicalSize = const Size(390, 1500)
+        ..physicalSize = Size(width, 1500)
         ..devicePixelRatio = 1;
       t.platformDispatcher.platformBrightnessTestValue = dark ? Brightness.dark : Brightness.light;
       addTearDown(t.view.reset);
@@ -121,7 +123,7 @@ void main() {
       await idle();
       expect(find.text('Close enough'), findsOneWidget);
 
-      t.view.physicalSize = const Size(390, 4600);
+      t.view.physicalSize = Size(width, scale > 1 ? 8000 : 4600);
       await t.pump();
       await t.tap(find.text('Day report'));
       await t.pump();
