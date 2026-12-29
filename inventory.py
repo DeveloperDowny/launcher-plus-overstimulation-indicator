@@ -632,7 +632,44 @@ URL_OVERRIDES = {
 }
 
 
-if __name__ == "__main__":  # regenerate web/inventory.json
+# Android app only: which installed app to open (the first one found; none installed -> the link opens instead)
+ANDROID_PACKAGES = {
+    "instagram": ["com.instagram.android"], "youtube": ["com.google.android.youtube"], "tiktok": ["com.zhiliaoapp.musically"], "snapchat": ["com.snapchat.android"],
+    "whatsapp": ["com.whatsapp", "com.whatsapp.w4b"], "gmail": ["com.google.android.gm"], "slack": ["com.Slack"], "teams": ["com.microsoft.teams"],
+    "telegram": ["org.telegram.messenger"], "discord": ["com.discord"], "messenger": ["com.facebook.orca"], "signal": ["org.thoughtcrime.securesms"],
+    "chrome": ["com.android.chrome"], "brave": ["com.brave.browser"], "duckduckgo": ["com.duckduckgo.mobile.android"],
+    "reddit": ["com.reddit.frontpage"], "x": ["com.twitter.android"], "linkedin": ["com.linkedin.android"], "facebook": ["com.facebook.katana"],
+    "google news": ["com.google.android.apps.magazines"], "inshorts": ["com.nis.app"], "ndtv": ["com.july.ndtv"], "bbc news": ["bbc.mobile.news.ww"],
+    "netflix": ["com.netflix.mediaclient"], "prime video": ["com.amazon.avod.thirdpartyclient"], "hotstar": ["in.startv.hotstar"], "sonyliv": ["com.sonyliv"],
+    "zee5": ["com.graymatrix.did"], "mx player": ["com.mxtech.videoplayer.ad"], "disney+": ["com.disney.disneyplus"], "apple tv": ["com.apple.atve.androidtv.appletv"],
+    "hbo max": ["com.wbd.stream"], "hulu": ["com.hulu.plus"], "crunchyroll": ["com.crunchyroll.crunchyroid"],
+    "bgmi": ["com.pubg.imobile"], "cod mobile": ["com.activision.callofduty.shooter"], "free fire": ["com.dts.freefireth", "com.dts.freefiremax"], "clash royale": ["com.supercell.clashroyale"],
+    "chatgpt": ["com.openai.chatgpt"], "claude": ["com.anthropic.claude"], "gemini": ["com.google.android.apps.bard"], "perplexity": ["ai.perplexity.app.android"], "copilot": ["com.github.android"],
+    "medium": ["com.medium.reader"], "substack": ["com.substack.app"], "wikipedia": ["org.wikipedia"], "kindle": ["com.amazon.kindle"],
+    "amazon": ["in.amazon.mShop.android.shopping"], "flipkart": ["com.flipkart.android"], "myntra": ["com.myntra.android"], "ajio": ["com.ril.ajio"], "blinkit": ["com.grofers.customerapp"],
+    "swiggy": ["in.swiggy.android"], "zomato": ["com.application.zomato"], "pinterest": ["com.pinterest"],
+    "spotify": ["com.spotify.music"], "youtube music": ["com.google.android.apps.youtube.music"], "apple music": ["com.apple.android.music"],
+    "calm": ["com.calm.android"], "headspace": ["com.getsomeheadspace.android"], "medito": ["meditofoundation.medito"], "insight timer": ["com.spotlightsix.zentimerlite2"],
+    "libby": ["com.overdrive.mobile.android.libby"], "google play books": ["com.google.android.apps.books"], "audible": ["com.audible.application"], "storytel": ["grit.storytel.app"],
+    "google keep": ["com.google.android.keep"], "simplenote": ["com.automattic.simplenote"], "notion": ["notion.id"], "day one": ["com.dayoneapp.dayone"],
+    "daylio": ["net.daylio"], "bearable": ["com.bearable"], "how we feel": ["org.howwefeel.moodmeter"],
+    "google photos": ["com.google.android.apps.photos"], "alltrails": ["com.alltrails.alltrails"], "down dog": ["com.downdogapp"], "forest": ["cc.forestapp"],
+    "play store": ["com.android.vending"], "sudoku": ["com.cronoprice.sudoku"], "cal ai": ["com.viraldevelopment.calai"], "zepp": ["com.huami.watch.hmwatchmanager"],
+    "railone": ["org.cris.aikyam"], "m-indicator": ["com.mobond.mindicator"], "gpay": ["com.google.android.apps.nbu.paisa.user"], "phonepe": ["com.phonepe.app"], "paytm": ["net.one97.paytm"],
+    "rapido": ["com.rapido.passenger"], "google maps": ["com.google.android.apps.maps"], "gita a day": ["com.iskcon.shlokaplay"],
+}
+# Android app only: the phone's own app for these, whichever brand it is (an intent action, or a category of ACTION_MAIN)
+ANDROID_INTENTS = {
+    "phone": "android.intent.action.DIAL", "contacts": "android.intent.category.APP_CONTACTS", "messages": "android.intent.category.APP_MESSAGING",
+    "clock": "android.intent.action.SHOW_ALARMS", "timer": "android.intent.action.SHOW_TIMERS", "camera": "android.media.action.STILL_IMAGE_CAMERA",
+    "video recording": "android.media.action.VIDEO_CAMERA", "calculator": "android.intent.category.APP_CALCULATOR", "calendar": "android.intent.category.APP_CALENDAR",
+    "weather": "android.intent.category.APP_WEATHER", "files": "android.intent.category.APP_FILES", "settings": "android.settings.SETTINGS",
+}
+# Android app only: the link itself matters for these (a chat, a mail address, a shared page), so it is opened inside the app
+ANDROID_USE_LINK = ["whatsapp", "gmail", "telegram", "signal", "imessage", "headspace"]
+
+
+if __name__ == "__main__":  # regenerate the app list of the website and the Android app
     import json
     from pathlib import Path
     out = {
@@ -645,7 +682,11 @@ if __name__ == "__main__":  # regenerate web/inventory.json
         "quad2Default": QUAD2_DEFAULT,
         "doomscroll": {"activities": DOOMSCROLL_ACTIVITIES, "streak": DOOMSCROLL_STREAK},
         "nightMult": NIGHT_MULT,
+        "android": {"packages": ANDROID_PACKAGES, "intents": ANDROID_INTENTS, "useLink": ANDROID_USE_LINK},
         "sessionDefaultMin": {**{app: OTT_DEFAULT_SESSION_MIN for app in OTT_APPS}, "back to work": WORK_DEFAULT_SESSION_MIN},
     }
-    Path(__file__).with_name("web").joinpath("inventory.json").write_text(json.dumps(out), encoding="utf-8")
+    unknown = [a for a in [*ANDROID_PACKAGES, *ANDROID_INTENTS, *ANDROID_USE_LINK] if a not in APPS]
+    assert not unknown, unknown
+    for path in ("web/public/inventory.json", "mobile/assets/inventory.json"):  # the Android app starts with its copy and refreshes it online
+        Path(__file__).parent.joinpath(path).write_text(json.dumps(out), encoding="utf-8")
     print(f"wrote {len(out['activities'])} activities, {len(out['apps'])} apps")
