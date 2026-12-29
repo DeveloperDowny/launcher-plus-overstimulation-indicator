@@ -34,6 +34,7 @@ android {
         versionName = flutter.versionName
     }
 
+    testOptions { unitTests.isIncludeAndroidResources = true }
     signingConfigs {
         if (key.isNotEmpty()) create("release") {
             storeFile = file(key.getProperty("storeFile"))
@@ -55,4 +56,9 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    testImplementation("junit:junit:4.13.2")
+    testImplementation("org.robolectric:robolectric:4.16") { exclude(module = "nativeruntime-dist-compat") } // native graphics: not used here
 }
