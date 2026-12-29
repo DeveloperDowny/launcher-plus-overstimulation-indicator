@@ -689,4 +689,5 @@ if __name__ == "__main__":  # regenerate the app list of the website and the And
     assert not unknown, unknown
     for path in ("web/public/inventory.json", "mobile/assets/inventory.json"):  # the Android app starts with its copy and refreshes it online
         Path(__file__).parent.joinpath(path).write_text(json.dumps(out), encoding="utf-8")
+    Path(__file__).parent.joinpath("mobile/assets/help.json").write_bytes(Path(__file__).parent.joinpath("web/content/help.json").read_bytes())
     print(f"wrote {len(out['activities'])} activities, {len(out['apps'])} apps")

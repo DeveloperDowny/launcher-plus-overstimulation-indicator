@@ -33,7 +33,14 @@
       "title": "Day report",
       "items": [
         "<strong>Day report</strong> (link at the top of the launcher) analyses one day on demand: a timeline of your level with every launch on it, time in each band, points by hour and by app, check-ins, nudges, key moments, takeaways and the dimensions. A day runs 4 AM to 4 AM.",
-        "Tap <strong>Run analysis</strong> to analyse and save a day; <strong>Redo analysis</strong> re-computes it from the latest data and saves over it. The report is about the one day on its own. Optionally, <strong>Compare</strong> (website only) overlays another day, or the average or median of the 7 days before.",
+        {
+          "text": "Tap <strong>Run analysis</strong> to analyse and save a day; <strong>Redo analysis</strong> re-computes it from the latest data and saves over it. The report is about the one day on its own. Optionally, <strong>Compare</strong> (website only) overlays another day, or the average or median of the 7 days before.",
+          "only": "web"
+        },
+        {
+          "text": "The report is worked out on the phone from the latest data each time you open it, so there is nothing to run. <strong>Save this analysis</strong> keeps a copy that the website shows as saved. Comparing days is only on the website.",
+          "only": "android"
+        },
         "<strong>Time in apps</strong> counts apps with a link only (not Back to work, meals, walks or other logs). <em>Measured</em> time is from launch to when you came back or acted again; when you never came back to the launcher, the session's default length (20 min, 45 for streaming and Back to work) is shown separately as <em>assumed</em>.",
         "<strong>Office work</strong> is your Back to work time: each Back to work runs until your next action in the launcher (or what you answered to \"how long?\"). <strong>Work started</strong> is the first Back to work of the day and <strong>Work ended</strong> the end of the last one.",
         "<strong>Quad 2 mode:</strong> every app has a <em>quad2</em> mode (also <code>q2</code>) for using it on Stephen Covey's quadrant 2: important, not urgent (planning, learning, health, relationships). It is never calming. Its weight is the app's overstimulation potential even when used with intent and focus: 0 for offline logs, audio and meditation; 1 for quiet tools, notes, books and utilities; 2 for AI chat, mail, long reading and wikis; 3 for browsers, chats, shopping and YouTube; 4 for news and streaming; 5 for Instagram, TikTok, Snapchat, X and fast games. The day report's <strong>Quad 2 time</strong> card adds up the time of those sessions.",
@@ -47,12 +54,26 @@
         "<strong>Time in an app:</strong> every launch is timed, including ones that open nothing (meals, walks, 7 Habits, the roulette): the time between starting it and coming back to the launcher, or tapping something else, counts. \"Going to sleep\" isn't timed; waking up covers that. After the first 5 minutes, each extra minute adds weight × 0.1 points (12 minutes of shorts adds 7 more), and the level doesn't drop while you're still in a stimulating app. Time in a calming app lowers it instead.",
         "<strong>Calming activities</strong> (breathing, meditation, reading a physical book, calm music, nature sounds, journaling, stretching and similar) have negative weights, so launching them lowers the level instead. They never count towards app-switching. Calming isn't the same for everyone: if one of them feels like too much, skip it.",
         "<strong>Neutral launches</strong> (sleep, back to work, meals, Bhagwat Gita a Day, 7-habits, roulette) have weight 0: they are logged but don't change the level. Roulette and 7-habits open their site; the rest are dummies that open nothing.",
-        "<strong>Lots of overstimulation:</strong> when a launch or \"Set my level\" takes you into the frayed band (above 75), a list of calming activities is copied to your clipboard and the roulette site opens so you can spin for one. If your browser blocks the extra tab, use the red roulette button on your level card.",
+        {
+          "text": "<strong>Lots of overstimulation:</strong> when a launch or \"Set my level\" takes you into the frayed band (above 75), a list of calming activities is copied to your clipboard and the roulette site opens so you can spin for one. If your browser blocks the extra tab, use the red roulette button on your level card.",
+          "only": "web"
+        },
+        {
+          "text": "<strong>Lots of overstimulation:</strong> when a launch or \"Set my level\" takes you into the frayed band (above 75), a list of calming activities is copied to your clipboard and the roulette site opens so you can spin for one. You can spin again with the red roulette button on your level card.",
+          "only": "android"
+        },
         "<strong>First launch of the day:</strong> your first launch each day (the day starts when you wake up, or at 4 AM, not at midnight) copies a list of short mindfulness reflections (instead of the calming list), waits a second, and then opens the roulette. You can do the same any time with the Roulette app's <em>morning</em> mode. Logging \"Going to sleep\" doesn't count as the day's first launch. If the same launch also triggers the frayed or doomscroll nudge, the calming list wins.",
         "<strong>RailOne:</strong> booking a train shows a reminder card to order fruits for the journey, with two one-tap steps: open Swiggy, then the fruit roulette (it copies the fruit list and opens the roulette a second later). Each step has its own button; the card stays for 3 hours until you tap Done. The Roulette app's <em>fruit</em> mode does the same copy-and-open on its own.",
         "<strong>Scrolling modes:</strong> launching any <em>doomscroll</em>, <em>reels</em>/<em>shorts</em> or <em>obsessivescroll</em> mode (every infinite-scroll app and the browsers) shows a card to open the roulette with 20 ideas to do instead (it copies the list, and the roulette opens a second later). The Roulette app's <em>alternatives</em> mode does the same on its own.",
         "<strong>Long work stretches:</strong> time in Back to work builds up. The first 25 minutes after a break are fine; after that the level rises each minute, faster the longer you go (about +7 after an hour, +32 after two, +75 after three, with plain decay paused). A <strong>Take a break</strong> tap, or 5+ minutes away from Back to work, starts a new stretch. The day report adds it up.",
-        "<strong>Search shortcut:</strong> press Enter in the search box to launch the first match in its default mode.",
+        {
+          "text": "<strong>Search shortcut:</strong> press Enter in the search box to launch the first match in its default mode.",
+          "only": "web"
+        },
+        {
+          "text": "<strong>Search shortcut:</strong> press Go on the keyboard while searching to launch the first match in its default mode.",
+          "only": "android"
+        },
         "<strong>Nudges hold the launch:</strong> modes with a nudge (doomscroll, reels/shorts, obsessivescroll, RailOne) and the automatic roulette nudges (first launch of the day, crossing into frayed, a doomscroll streak) show their card first and don't open the app until you tap <strong>Continue</strong> (<strong>Cancel</strong> drops the launch, and a cancelled launch doesn't use up the day's first launch). If a launch has two nudges, the cards come one after the other. Roulette launches themselves are never held.",
         "<strong>Headspace and reading count as quad 2</strong> by default (Kindle's reading and bedtime modes, the physical-book log, Libby, Play Books, Poetry Foundation, Audible, Storytel): they keep their calming weights and their time is added to the day report's Quad 2 time card.",
         "<strong>Doomscroll mode</strong> is on the infinite-scroll apps as well as the browsers: Instagram, TikTok, Snapchat, YouTube, Facebook, X, Reddit, LinkedIn, Pinterest, Google News, Inshorts and Telegram. It behaves the same everywhere: weight 8, counted double after 10 PM, and three doomscroll launches in a row (across any of these apps) trigger the roulette nudge.",
