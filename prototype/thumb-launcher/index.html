@@ -1,0 +1,217 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#eef1ef" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#101715" media="(prefers-color-scheme: dark)">
+<title>Thumb launcher demo</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='11' cy='21' r='8' fill='%2316a34a'/><path d='M11 5a16 16 0 0 1 16 16' fill='none' stroke='%2316a34a' stroke-width='3' stroke-linecap='round'/></svg>">
+<link rel="preload" href="font.woff2" as="font" type="font/woff2" crossorigin>
+<style>
+@font-face{font-family:Hanken;src:url(font.woff2) format("woff2");font-weight:100 900;font-display:swap}
+:root{color-scheme:light dark;--bg:#eef1ef;--tile:#fff;--ink:#17211d;--dim:#5d6b65;--glyph:#6f7d77;--line:#cfd7d3;--out:#dfe4e1;--calm:#15803d;--steady:#a16207;--loaded:#c2410c;--frayed:#b91c1c}
+@media(prefers-color-scheme:dark){:root{--bg:#101715;--tile:#1b2421;--ink:#eaf0ed;--dim:#93a29b;--glyph:#8d9b95;--line:#2c3834;--out:#070b0a;--calm:#4ade80;--steady:#facc15;--loaded:#fb923c;--frayed:#f87171}}
+*{box-sizing:border-box;margin:0}
+html,body{height:100%;overflow:hidden;overscroll-behavior:none;background:var(--bg);color:var(--ink);font-family:Hanken,system-ui,sans-serif}
+#stage{position:fixed;inset:0;overflow:hidden;background:var(--bg);touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent}
+#arcs{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#arcs circle{fill:none;stroke:var(--line);stroke-width:1}
+#arcs line{stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-dasharray:.1 9;opacity:0;transition:opacity .15s}
+.drag #arcs line{opacity:.45}
+
+#say{position:absolute;left:28px;right:28px;top:calc(env(safe-area-inset-top) + 9%);pointer-events:none}
+#name{font-size:clamp(34px,11.5vmin,46px);font-weight:650;letter-spacing:-.025em;line-height:1.05;text-wrap:balance}
+#effect{margin-top:10px;font-size:17px;color:var(--dim);line-height:1.4}
+#say.hint #name{font-size:25px;font-weight:550;letter-spacing:-.012em;line-height:1.28;max-width:15em}
+
+.opt{position:absolute;left:0;top:0;width:var(--t);height:var(--t);margin:calc(var(--t)/-2) 0 0 calc(var(--t)/-2);padding:0;border:0;border-radius:50%;background:var(--tile);color:var(--glyph);display:grid;place-items:center;font:inherit;cursor:default;transform:translate(var(--x),var(--y)) scale(var(--s,1));transition:background .14s,color .14s,opacity .2s}
+.opt svg{width:46%;height:46%;pointer-events:none}
+.opt.on{background:var(--c);color:var(--on)}
+.drag .opt:not(.on){opacity:.72}
+.opt:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+
+#home,#puck{position:absolute;width:76px;height:76px;border-radius:50%}
+#home{left:24px;bottom:calc(env(safe-area-inset-bottom) + 46px);border:2px dashed var(--line);opacity:0}
+.drag #home{opacity:1}
+#puck{left:0;top:0;margin:-38px 0 0 -38px;background:var(--tile);display:grid;place-items:center;box-shadow:0 6px 22px rgb(0 0 0/.16);cursor:grab;will-change:transform;touch-action:none}
+.drag #puck{cursor:grabbing;box-shadow:0 12px 34px rgb(0 0 0/.24)}
+#puck svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+#puck circle{fill:none;stroke-width:5;stroke:var(--line)}
+#puck #fill{stroke:var(--band);stroke-linecap:round;transition:stroke-dashoffset .5s .1s,stroke .3s}
+#lvl{font-size:23px;font-weight:650;font-variant-numeric:tabular-nums;letter-spacing:-.02em;transition:opacity .1s}
+#puck{transition:background .12s,box-shadow .15s}
+.over #puck{background:transparent;box-shadow:none}
+.over #puck circle{stroke:var(--ink)}
+.over #lvl{opacity:0}
+#puck.nudge{animation:nudge 2.6s 1s 3 cubic-bezier(.3,0,.2,1)}
+@keyframes nudge{0%,55%,100%{translate:0 0}25%{translate:30px -30px}}
+
+#app{position:absolute;inset:0;background:var(--c);color:var(--on);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;text-align:center;padding:0 36px 90px;visibility:hidden;clip-path:circle(0 at var(--ax) var(--ay));transition:clip-path .38s cubic-bezier(.3,0,.1,1),visibility 0s .38s}
+#app.open{visibility:visible;clip-path:circle(150% at var(--ax) var(--ay));transition:clip-path .42s cubic-bezier(.3,0,.1,1)}
+#app .big{width:84px;height:84px}
+#app .big svg{width:100%;height:100%}
+#app h1{font-size:32px;font-weight:650;letter-spacing:-.02em}
+#app p{font-size:17px;line-height:1.45;max-width:20em}
+#back{position:absolute;left:24px;bottom:calc(env(safe-area-inset-bottom) + 46px);width:76px;height:76px;border-radius:50%;border:3px solid currentColor;background:none;color:inherit;display:grid;place-items:center;cursor:pointer}
+#back svg{width:28px;height:28px}
+#back:focus-visible{outline:3px solid currentColor;outline-offset:4px}
+#turn{display:none}
+@media(min-width:560px) and (min-height:560px){
+ body{background:var(--out)}
+ #stage{inset:auto;left:50%;top:50%;width:390px;height:min(844px,calc(100vh - 32px));transform:translate(-50%,-50%);border-radius:44px}
+}
+@media(max-height:480px){#turn{display:grid;position:absolute;inset:0;place-items:center;background:var(--bg);font-size:20px;z-index:9}}
+@media(prefers-reduced-motion:reduce){*,#puck.nudge{animation:none!important;transition-duration:.01s!important;transition-delay:0s!important}}
+</style>
+</head>
+<body>
+<main id="stage">
+  <svg id="arcs" aria-hidden="true"><line id="tether"/></svg>
+  <div id="say" class="hint" aria-live="polite"><div id="name">Hold the circle, drag it onto an icon, and let go.</div><div id="effect"></div></div>
+  <div id="home"></div>
+  <div id="puck" class="nudge" role="img"><svg viewBox="0 0 76 76"><circle cx="38" cy="38" r="35.5"/><circle id="fill" cx="38" cy="38" r="35.5" pathLength="100" stroke-dasharray="100"/></svg><span id="lvl"></span></div>
+  <section id="app" aria-live="polite"><div class="big"></div><h1></h1><p></p><button id="back" aria-label="Back to the launcher"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M19 12H5m7-7-7 7 7 7"/></svg></button></section>
+  <div id="turn">Turn your phone upright</div>
+</main>
+<script>
+// A mock-up: nothing really opens, and nothing is saved or sent. Weights are the real launcher's; a launch adds weight x 1.5 points.
+// ring 0 is nearest the thumb (calming), ring 2 is the longest drag (most stimulating)
+const APPS = [
+  {"name": "Walk", "ring": 0, "w": -2, "c": "#166534", "on": "#fff", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M4 16v-2.38C4 11.5 2.97 10.5 3 8c.03-2.72 1.49-6 4.5-6C9.37 2 10 3.8 10 5.5c0 3.11-2 5.66-2 8.68V16a2 2 0 1 1-4 0\" /> <path d=\"M20 20v-2.38c0-2.12 1.03-3.12 1-5.62-.03-2.72-1.49-6-4.5-6C14.63 6 14 7.8 14 9.5c0 3.11 2 5.66 2 8.68V20a2 2 0 1 0 4 0\" /> <path d=\"M16 17h4\" /> <path d=\"M4 13h4\" /></svg>"},
+  {"name": "Headspace", "ring": 0, "w": -4, "c": "#F47D31", "on": "#10201a", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5a3 3 0 1 1 3 3m-3-3a3 3 0 1 0-3 3m3-3v1M9 8a3 3 0 1 0 3 3M9 8h1m5 0a3 3 0 1 1-3 3m3-3h-1m-2 3v-1\" /> <circle cx=\"12\" cy=\"8\" r=\"2\" /> <path d=\"M12 10v12\" /> <path d=\"M12 22c4.2 0 7-1.667 7-5-4.2 0-7 1.667-7 5\" /> <path d=\"M12 22c-4.2 0-7-1.667-7-5 4.2 0 7 1.667 7 5\" /></svg>"},
+  {"name": "Kindle", "ring": 0, "w": -2, "c": "#1f4e79", "on": "#fff", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M12 5v16\" /> <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\" /></svg>"},
+  {"name": "Spotify", "ring": 0, "w": -3, "c": "#1ED760", "on": "#10201a", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 0C5.4 0 0 5.4 0 12s5.4 12 12 12 12-5.4 12-12S18.66 0 12 0zm5.521 17.34c-.24.359-.66.48-1.021.24-2.82-1.74-6.36-2.101-10.561-1.141-.418.122-.779-.179-.899-.539-.12-.421.18-.78.54-.9 4.56-1.021 8.52-.6 11.64 1.32.42.18.479.659.301 1.02zm1.44-3.3c-.301.42-.841.6-1.262.3-3.239-1.98-8.159-2.58-11.939-1.38-.479.12-1.02-.12-1.14-.6-.12-.48.12-1.021.6-1.141C9.6 9.9 15 10.561 18.72 12.84c.361.181.54.78.241 1.2zm.12-3.36C15.24 8.4 8.82 8.16 5.16 9.301c-.6.179-1.2-.181-1.38-.721-.18-.601.18-1.2.72-1.381 4.26-1.26 11.28-1.02 15.721 1.621.539.3.719 1.02.419 1.56-.299.421-1.02.599-1.559.3z\"/></svg>"},
+  {"name": "Back to work", "ring": 1, "w": 0, "c": "#4338ca", "on": "#fff", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M16 20V4a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16\" /> <rect width=\"20\" height=\"14\" x=\"2\" y=\"6\" rx=\"2\" /></svg>"},
+  {"name": "Claude", "ring": 1, "w": 5, "c": "#D97757", "on": "#10201a", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"m4.7144 15.9555 4.7174-2.6471.079-.2307-.079-.1275h-.2307l-.7893-.0486-2.6956-.0729-2.3375-.0971-2.2646-.1214-.5707-.1215-.5343-.7042.0546-.3522.4797-.3218.686.0608 1.5179.1032 2.2767.1578 1.6514.0972 2.4468.255h.3886l.0546-.1579-.1336-.0971-.1032-.0972L6.973 9.8356l-2.55-1.6879-1.3356-.9714-.7225-.4918-.3643-.4614-.1578-1.0078.6557-.7225.8803.0607.2246.0607.8925.686 1.9064 1.4754 2.4893 1.8336.3643.3035.1457-.1032.0182-.0728-.164-.2733-1.3539-2.4467-1.445-2.4893-.6435-1.032-.17-.6194c-.0607-.255-.1032-.4674-.1032-.7285L6.287.1335 6.6997 0l.9957.1336.419.3642.6192 1.4147 1.0018 2.2282 1.5543 3.0296.4553.8985.2429.8318.091.255h.1579v-.1457l.1275-1.706.2368-2.0947.2307-2.6957.0789-.7589.3764-.9107.7468-.4918.5828.2793.4797.686-.0668.4433-.2853 1.8517-.5586 2.9021-.3643 1.9429h.2125l.2429-.2429.9835-1.3053 1.6514-2.0643.7286-.8196.85-.9046.5464-.4311h1.0321l.759 1.1293-.34 1.1657-1.0625 1.3478-.8804 1.1414-1.2628 1.7-.7893 1.36.0729.1093.1882-.0183 2.8535-.607 1.5421-.2794 1.8396-.3157.8318.3886.091.3946-.3278.8075-1.967.4857-2.3072.4614-3.4364.8136-.0425.0304.0486.0607 1.5482.1457.6618.0364h1.621l3.0175.2247.7892.522.4736.6376-.079.4857-1.2142.6193-1.6393-.3886-3.825-.9107-1.3113-.3279h-.1822v.1093l1.0929 1.0686 2.0035 1.8092 2.5075 2.3314.1275.5768-.3218.4554-.34-.0486-2.2039-1.6575-.85-.7468-1.9246-1.621h-.1275v.17l.4432.6496 2.3436 3.5214.1214 1.0807-.17.3521-.6071.2125-.6679-.1214-1.3721-1.9246L14.38 17.959l-1.1414-1.9428-.1397.079-.674 7.2552-.3156.3703-.7286.2793-.6071-.4614-.3218-.7468.3218-1.4753.3886-1.9246.3157-1.53.2853-1.9004.17-.6314-.0121-.0425-.1397.0182-1.4328 1.9672-2.1796 2.9446-1.7243 1.8456-.4128.164-.7164-.3704.0667-.6618.4008-.5889 2.386-3.0357 1.4389-1.882.929-1.0868-.0062-.1579h-.0546l-6.3385 4.1164-1.1293.1457-.4857-.4554.0608-.7467.2307-.2429 1.9064-1.3114Z\"/></svg>"},
+  {"name": "Phone", "ring": 1, "w": 1, "c": "#0f766e", "on": "#fff", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><path d=\"M13.832 16.568a1 1 0 0 0 1.213-.303l.355-.465A2 2 0 0 1 17 15h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2A18 18 0 0 1 2 4a2 2 0 0 1 2-2h3a2 2 0 0 1 2 2v3a2 2 0 0 1-.8 1.6l-.468.351a1 1 0 0 0-.292 1.233 14 14 0 0 0 6.392 6.384\" /></svg>"},
+  {"name": "Gmail", "ring": 1, "w": 6, "c": "#C5221F", "on": "#fff", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M24 5.457v13.909c0 .904-.732 1.636-1.636 1.636h-3.819V11.73L12 16.64l-6.545-4.91v9.273H1.636A1.636 1.636 0 0 1 0 19.366V5.457c0-2.023 2.309-3.178 3.927-1.964L5.455 4.64 12 9.548l6.545-4.91 1.528-1.145C21.69 2.28 24 3.434 24 5.457z\"/></svg>"},
+  {"name": "WhatsApp", "ring": 1, "w": 7, "c": "#25D366", "on": "#10201a", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413Z\"/></svg>"},
+  {"name": "Chrome", "ring": 2, "w": 8, "c": "#1a66d6", "on": "#fff", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 0C8.21 0 4.831 1.757 2.632 4.501l3.953 6.848A5.454 5.454 0 0 1 12 6.545h10.691A12 12 0 0 0 12 0zM1.931 5.47A11.943 11.943 0 0 0 0 12c0 6.012 4.42 10.991 10.189 11.864l3.953-6.847a5.45 5.45 0 0 1-6.865-2.29zm13.342 2.166a5.446 5.446 0 0 1 1.45 7.09l.002.001h-.002l-5.344 9.257c.206.01.413.016.621.016 6.627 0 12-5.373 12-12 0-1.54-.29-3.011-.818-4.364zM12 16.364a4.364 4.364 0 1 1 0-8.728 4.364 4.364 0 0 1 0 8.728Z\"/></svg>"},
+  {"name": "YouTube", "ring": 2, "w": 9, "c": "#E60000", "on": "#fff", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M23.498 6.186a3.016 3.016 0 0 0-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 0 0 .502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 0 0 2.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 0 0 2.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z\"/></svg>"},
+  {"name": "Reddit", "ring": 2, "w": 7, "c": "#FF4500", "on": "#10201a", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M12 0C5.373 0 0 5.373 0 12c0 3.314 1.343 6.314 3.515 8.485l-2.286 2.286C.775 23.225 1.097 24 1.738 24H12c6.627 0 12-5.373 12-12S18.627 0 12 0Zm4.388 3.199c1.104 0 1.999.895 1.999 1.999 0 1.105-.895 2-1.999 2-.946 0-1.739-.657-1.947-1.539v.002c-1.147.162-2.032 1.15-2.032 2.341v.007c1.776.067 3.4.567 4.686 1.363.473-.363 1.064-.58 1.707-.58 1.547 0 2.802 1.254 2.802 2.802 0 1.117-.655 2.081-1.601 2.531-.088 3.256-3.637 5.876-7.997 5.876-4.361 0-7.905-2.617-7.998-5.87-.954-.447-1.614-1.415-1.614-2.538 0-1.548 1.255-2.802 2.803-2.802.645 0 1.239.218 1.712.585 1.275-.79 2.881-1.291 4.64-1.365v-.01c0-1.663 1.263-3.034 2.88-3.207.188-.911.993-1.595 1.959-1.595Zm-8.085 8.376c-.784 0-1.459.78-1.506 1.797-.047 1.016.64 1.429 1.426 1.429.786 0 1.371-.369 1.418-1.385.047-1.017-.553-1.841-1.338-1.841Zm7.406 0c-.786 0-1.385.824-1.338 1.841.047 1.017.634 1.385 1.418 1.385.785 0 1.473-.413 1.426-1.429-.046-1.017-.721-1.797-1.506-1.797Zm-3.703 4.013c-.974 0-1.907.048-2.77.135-.147.015-.241.168-.183.305.483 1.154 1.622 1.964 2.953 1.964 1.33 0 2.47-.81 2.953-1.964.057-.137-.037-.29-.184-.305-.863-.087-1.795-.135-2.769-.135Z\"/></svg>"},
+  {"name": "X", "ring": 2, "w": 7, "c": "#000", "on": "#fff", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M14.234 10.162 22.977 0h-2.072l-7.591 8.824L7.251 0H.258l9.168 13.343L.258 24H2.33l8.016-9.318L16.749 24h6.993zm-2.837 3.299-.929-1.329L3.076 1.56h3.182l5.965 8.532.929 1.329 7.754 11.09h-3.182z\"/></svg>"},
+  {"name": "Instagram", "ring": 2, "w": 6, "c": "#D6005E", "on": "#fff", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"M7.0301.084c-1.2768.0602-2.1487.264-2.911.5634-.7888.3075-1.4575.72-2.1228 1.3877-.6652.6677-1.075 1.3368-1.3802 2.127-.2954.7638-.4956 1.6365-.552 2.914-.0564 1.2775-.0689 1.6882-.0626 4.947.0062 3.2586.0206 3.6671.0825 4.9473.061 1.2765.264 2.1482.5635 2.9107.308.7889.72 1.4573 1.388 2.1228.6679.6655 1.3365 1.0743 2.1285 1.38.7632.295 1.6361.4961 2.9134.552 1.2773.056 1.6884.069 4.9462.0627 3.2578-.0062 3.668-.0207 4.9478-.0814 1.28-.0607 2.147-.2652 2.9098-.5633.7889-.3086 1.4578-.72 2.1228-1.3881.665-.6682 1.0745-1.3378 1.3795-2.1284.2957-.7632.4966-1.636.552-2.9124.056-1.2809.0692-1.6898.063-4.948-.0063-3.2583-.021-3.6668-.0817-4.9465-.0607-1.2797-.264-2.1487-.5633-2.9117-.3084-.7889-.72-1.4568-1.3876-2.1228C21.2982 1.33 20.628.9208 19.8378.6165 19.074.321 18.2017.1197 16.9244.0645 15.6471.0093 15.236-.005 11.977.0014 8.718.0076 8.31.0215 7.0301.0839m.1402 21.6932c-1.17-.0509-1.8053-.2453-2.2287-.408-.5606-.216-.96-.4771-1.3819-.895-.422-.4178-.6811-.8186-.9-1.378-.1644-.4234-.3624-1.058-.4171-2.228-.0595-1.2645-.072-1.6442-.079-4.848-.007-3.2037.0053-3.583.0607-4.848.05-1.169.2456-1.805.408-2.2282.216-.5613.4762-.96.895-1.3816.4188-.4217.8184-.6814 1.3783-.9003.423-.1651 1.0575-.3614 2.227-.4171 1.2655-.06 1.6447-.072 4.848-.079 3.2033-.007 3.5835.005 4.8495.0608 1.169.0508 1.8053.2445 2.228.408.5608.216.96.4754 1.3816.895.4217.4194.6816.8176.9005 1.3787.1653.4217.3617 1.056.4169 2.2263.0602 1.2655.0739 1.645.0796 4.848.0058 3.203-.0055 3.5834-.061 4.848-.051 1.17-.245 1.8055-.408 2.2294-.216.5604-.4763.96-.8954 1.3814-.419.4215-.8181.6811-1.3783.9-.4224.1649-1.0577.3617-2.2262.4174-1.2656.0595-1.6448.072-4.8493.079-3.2045.007-3.5825-.006-4.848-.0608M16.953 5.5864A1.44 1.44 0 1 0 18.39 4.144a1.44 1.44 0 0 0-1.437 1.4424M5.8385 12.012c.0067 3.4032 2.7706 6.1557 6.173 6.1493 3.4026-.0065 6.157-2.7701 6.1506-6.1733-.0065-3.4032-2.771-6.1565-6.174-6.1498-3.403.0067-6.156 2.771-6.1496 6.1738M8 12.0077a4 4 0 1 1 4.008 3.9921A3.9996 3.9996 0 0 1 8 12.0077\"/></svg>"},
+  {"name": "Netflix", "ring": 2, "w": 9, "c": "#B0060F", "on": "#fff", "svg": "<svg viewBox=\"0 0 24 24\" fill=\"currentColor\" aria-hidden=\"true\"><path d=\"m5.398 0 8.348 23.602c2.346.059 4.856.398 4.856.398L10.113 0H5.398zm8.489 0v9.172l4.715 13.33V0h-4.715zM5.398 1.5V24c1.873-.225 2.81-.312 4.715-.398V14.83L5.398 1.5z\"/></svg>"}
+];
+const $ = id => document.getElementById(id), stage = $('stage'), puck = $('puck'), app = $('app');
+const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const SVG = 'http://www.w3.org/2000/svg';
+let level = 24, home, pos, finger = null, over = null, raf = 0, last = 0, launched = false;
+
+const bandOf = v => v <= 25 ? 'calm' : v <= 50 ? 'steady' : v <= 75 ? 'loaded' : 'frayed';
+const after = a => Math.max(0, Math.min(100, Math.round(level + a.w * 1.5)));
+const buzz = ms => { try { navigator.vibrate?.(ms); } catch {} };
+function showLevel() {
+  $('lvl').textContent = level;
+  $('fill').style.strokeDashoffset = 100 - level;
+  $('fill').style.opacity = level ? 1 : 0;
+  puck.style.setProperty('--band', `var(--${bandOf(level)})`);
+  puck.setAttribute('aria-label', `Overstimulation level ${level}, ${bandOf(level)}. Drag onto an icon to launch it.`);
+}
+function say(name = '', effect = '', hint = false) { $('name').textContent = name; $('effect').textContent = effect; $('say').className = hint ? 'hint' : ''; }
+
+for (const a of APPS) {
+  const b = a.el = document.createElement('button');
+  b.className = 'opt'; b.innerHTML = a.svg; b.setAttribute('aria-label', a.name);
+  b.style.setProperty('--c', a.c); b.style.setProperty('--on', a.on);
+  b.onclick = e => { // the keyboard launches; a tap doesn't, because the circle is the only control
+    if (e.detail === 0) return launch(a, true);
+    say('Drag the circle here to open ' + a.name + '.', '', true); puck.classList.remove('nudge'); void puck.offsetWidth; puck.classList.add('nudge');
+  };
+  stage.insertBefore(b, $('home'));
+}
+
+function layout() {
+  const W = stage.clientWidth, H = stage.clientHeight, h = $('home');
+  home = { x: h.offsetLeft + 38, y: h.offsetTop + 38 };
+  const reach = Math.max(190, Math.min(300, W - home.x - 34, home.y - H * .09 - 150)); // within a thumb's reach, clear of the text
+  document.querySelectorAll('#arcs circle').forEach(c => c.remove());
+  let tile = 56;
+  [0, 1, 2].forEach(ring => {
+    const list = APPS.filter(a => a.ring === ring), r = reach * [.43, .715, 1][ring], from = ring ? -4 : -10, to = ring ? 95 : 100;
+    const step = (to - from) / (list.length - 1);
+    tile = Math.min(tile, r * step * Math.PI / 180 * .84, reach * .285 * .86);
+    list.forEach((a, i) => { const t = (from + step * i) * Math.PI / 180; a.x = home.x + r * Math.cos(t); a.y = home.y - r * Math.sin(t); });
+    const c = document.createElementNS(SVG, 'circle'); c.setAttribute('cx', home.x); c.setAttribute('cy', home.y); c.setAttribute('r', r); $('arcs').prepend(c);
+  });
+  stage.style.setProperty('--t', tile + 'px'); layout.tile = tile;
+  for (const a of APPS) { a.el.style.setProperty('--x', a.x + 'px'); a.el.style.setProperty('--y', a.y + 'px'); }
+  if (!finger) { pos = { ...home, s: 1 }; draw(); }
+}
+
+function draw() {
+  puck.style.transform = `translate(${pos.x}px,${pos.y}px) scale(${pos.s})`;
+  const t = $('tether'), d = Math.hypot(pos.x - home.x, pos.y - home.y) || 1, k = Math.min(1, 42 / d);
+  t.setAttribute('x1', home.x + (pos.x - home.x) * k); t.setAttribute('y1', home.y + (pos.y - home.y) * k);
+  t.setAttribute('x2', pos.x - (pos.x - home.x) * k); t.setAttribute('y2', pos.y - (pos.y - home.y) * k);
+  t.style.visibility = d > 90 ? 'visible' : 'hidden';
+  for (const a of APPS) { // icons swell as the circle comes near
+    const near = finger ? Math.max(0, 1 - Math.hypot(finger.x - a.x, finger.y - a.y) / 105) : 0;
+    a.el.style.setProperty('--s', a === over ? 1.22 : 1 + near * .14);
+  }
+}
+function tick(now) {
+  const dt = Math.min(40, now - last || 16); last = now;
+  // follow the finger; near an icon, snap onto it; let go, spring home
+  const to = over ? { x: over.x, y: over.y, s: layout.tile * 1.22 / 76 + .16 } : finger ? { ...finger, s: 1.06 } : { ...home, s: 1 };
+  const k = still ? 1 : 1 - Math.exp(-dt / (over ? 32 : finger ? 14 : 75));
+  for (const p of ['x', 'y', 's']) pos[p] += (to[p] - pos[p]) * k;
+  draw();
+  if (finger || Math.hypot(pos.x - to.x, pos.y - to.y) > .3) raf = requestAnimationFrame(tick);
+  else { pos = { ...home, s: 1 }; draw(); raf = 0; }
+}
+const run = () => { if (!raf) { last = performance.now(); raf = requestAnimationFrame(tick); } };
+
+function hover(a) {
+  if (a === over) return;
+  over?.el.classList.remove('on'); over = a; stage.classList.toggle('over', !!a);
+  if (!a) return say(launched ? '' : 'Drag onto an icon.', '', true);
+  a.el.classList.add('on'); buzz(8);
+  const to = after(a), d = to - level;
+  say(a.name, d ? `Level ${level} → ${to}, ${bandOf(to)}` : `Level stays at ${level}`);
+}
+function pick() { // the nearest icon within a forgiving radius; the current one holds on a little longer
+  const r = layout.tile * .72, dist = a => Math.hypot(finger.x - a.x, finger.y - a.y) - (a === over ? 9 : 0);
+  const best = APPS.reduce((m, a) => dist(a) < dist(m) ? a : m);
+  return dist(best) < r ? best : null;
+}
+const at = e => { const b = stage.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; };
+let pointer = null;
+puck.addEventListener('pointerdown', e => {
+  if (pointer !== null || app.classList.contains('open') || (e.pointerType === 'mouse' && e.button)) return;
+  e.preventDefault(); pointer = e.pointerId; puck.setPointerCapture(pointer); puck.classList.remove('nudge');
+  finger = at(e); stage.classList.add('drag'); buzz(5); say(launched ? '' : 'Drag onto an icon.', '', true); run();
+});
+puck.addEventListener('pointermove', e => { if (e.pointerId === pointer) { finger = at(e); hover(pick()); } });
+function release(e, cancelled) {
+  if (e.pointerId !== pointer) return;
+  if (!cancelled) { finger = at(e); hover(pick()); }
+  const a = cancelled ? null : over;
+  pointer = null; finger = null; stage.classList.remove('drag'); hover(null);
+  if (a) launch(a); else { say(launched ? 'Nothing launched' : 'Hold the circle, drag it onto an icon, and let go.', '', true); if (launched) setTimeout(() => { if (!finger && $('name').textContent === 'Nothing launched') say(); }, 1200); }
+  run();
+}
+puck.addEventListener('pointerup', e => release(e, false));
+puck.addEventListener('pointercancel', e => release(e, true));
+stage.addEventListener('contextmenu', e => e.preventDefault());
+document.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
+
+function launch(a, keyboard) {
+  buzz(20); launched = true;
+  const before = level; level = after(a);
+  app.style.setProperty('--c', a.c); app.style.setProperty('--on', a.on);
+  app.style.setProperty('--ax', a.x + 'px'); app.style.setProperty('--ay', a.y + 'px');
+  app.querySelector('.big').innerHTML = a.svg; app.querySelector('h1').textContent = a.name;
+  app.querySelector('p').textContent = `The real app would open now. Your level ${before === level ? `stays at ${level}` : `goes from ${before} to ${level}`}.`;
+  void app.offsetWidth; app.classList.add('open'); if (keyboard) $('back').focus({ preventScroll: true });
+}
+$('back').onclick = () => {
+  app.style.setProperty('--ax', home.x + 'px'); app.style.setProperty('--ay', home.y + 'px');
+  void app.offsetWidth; app.classList.remove('open'); $('back').blur(); say(); showLevel();
+};
+showLevel(); layout(); addEventListener('resize', layout);
+</script>
+</body>
+</html>

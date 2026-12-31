@@ -1,0 +1,10 @@
+include: package:flutter_lints/flutter.yaml
+formatter:
+  page_width: 170
+linter:
+  rules:
+    curly_braces_in_flow_control_structures: false
+analyzer:
+  exclude:
+    - build/**
+    - android/**
