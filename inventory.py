@@ -65,6 +65,7 @@ ACTIVITIES = {
     "roulette_fruit": ("Roulette with the fruit list", 0, ["fruit", "fruits"]),
     "roulette_alternatives": ("Roulette with alternatives to obsessive scrolling", 0, ["alternatives", "alt", "instead"]),
     "roulette_gentle": ("Roulette with gentle ideas for when you're worn out", 0, ["gentle", "tired", "lowkey"]),
+    "roulette_dsa":   ("Roulette with the DSA problems list", 0, ["dsa", "leetcode", "problems"]),
     "clock_check":    ("Checking the clock / alarm", 0, ["clock", "alarm"]),
     "travel_log":     ("Travel log", 0, ["travel", "journey"]),
     "protein_breakfast": ("Protein breakfast", 0, ["proteinbreakfast"]),
@@ -89,6 +90,7 @@ ACTIVITIES = {
     "lunch":          ("Lunch", 0, ["lunch"]),
     "dinner":         ("Dinner", 0, ["dinner"]),
     "habits_mental":  ("7 Habits: mental", 0, ["mental"]),
+    "weekly_planning": ("Weekly Compass: planning the week", 0, ["planning", "weekly"]),
 }
 
 # when a launch or "feel" pushes the level into the frayed band, this list is
@@ -385,9 +387,201 @@ Send one thoughtful message to a trusted person saying what you appreciate in th
 Lie down and listen to a Headspace sleepcast or a wind down session, 1
 Look out of the window or step outside for 5 minutes and watch the sky, 1
 Replay an old favourite song and write what it reminds you of, 1"""
+# tester07's DSA sheet (the roulette's own format: "$" stands for a comma)
+ROULETTE_DSA = """Set Matrix Zeros - https://leetcode.com/problems/set-matrix-zeroes/, 1
+Pascal's Triangle - https://leetcode.com/problems/pascals-triangle/, 1
+Next Permutation - https://leetcode.com/problems/next-permutation/, 1
+Kadane's Algorithm - https://leetcode.com/problems/maximum-subarray/, 1
+Sort an array of 0's$ 1's and 2's - https://leetcode.com/problems/sort-colors/, 1
+Stock Buy and Sell - https://leetcode.com/problems/best-time-to-buy-and-sell-stock/, 1
+Rotate Matrix - https://leetcode.com/problems/rotate-image/, 1
+Merge Overlapping Subintervals - https://leetcode.com/problems/merge-intervals/, 1
+Merge two sorted arrays without extra space - https://leetcode.com/problems/merge-sorted-array/, 1
+Find the duplicate in an array of N+1 integers - https://leetcode.com/problems/find-the-duplicate-number/, 1
+Repeat and Missing Number - https://www.interviewbit.com/problems/repeat-and-missing-number-array/, 1
+Inversion of Array (Pre-req: Merge Sort) - https://www.codingninjas.com/codestudio/problems/count-inversions_615, 1
+Search in a 2 D matrix - https://leetcode.com/problems/search-a-2d-matrix/, 1
+Pow(x$ n) - https://leetcode.com/problems/powx-n/, 1
+Majority Element (>n/2 times) - https://leetcode.com/problems/majority-element/, 1
+Majority Element (n/3 times) - https://leetcode.com/problems/majority-element-ii/, 1
+Grid Unique Paths - https://leetcode.com/problems/unique-paths/, 1
+Reverse Pairs (Leetcode) - https://leetcode.com/problems/reverse-pairs/, 1
+2Sum Problem - https://leetcode.com/problems/two-sum/, 1
+4-Sum Problem - https://leetcode.com/problems/4sum/, 1
+Longest Consecutive Sequence - https://leetcode.com/problems/longest-consecutive-sequence/, 1
+Largest Subarray with K sum - https://practice.geeksforgeeks.org/problems/largest-subarray-with-0-sum/1, 1
+Count number of subarrays with given xor K - https://www.interviewbit.com/problems/subarray-with-given-xor/, 1
+Longest Substring without repeat - https://leetcode.com/problems/longest-substring-without-repeating-characters/, 1
+Reverse a LinkedList - https://leetcode.com/problems/reverse-linked-list/, 1
+Find the middle of LinkedList - https://leetcode.com/problems/middle-of-the-linked-list/, 1
+Merge two sorted Linked List (use method used in mergeSort) - https://leetcode.com/problems/merge-two-sorted-lists/, 1
+Remove N-th node from back of LinkedList - https://leetcode.com/problems/remove-nth-node-from-end-of-list/, 1
+Add two numbers as LinkedList - https://leetcode.com/problems/add-two-numbers/, 1
+Delete a given Node when a node is given.(0(1) solution) - https://leetcode.com/problems/delete-node-in-a-linked-list/, 1
+Find intersection point of Y LinkedList - https://leetcode.com/problems/intersection-of-two-linked-lists/, 1
+Detect a cycle in Linked List - https://leetcode.com/problems/linked-list-cycle/, 1
+Reverse a LinkedList in groups of size k. - https://leetcode.com/problems/reverse-nodes-in-k-group/, 1
+Check if a LinkedList is palindrome or not. - https://leetcode.com/problems/palindrome-linked-list/, 1
+Find the starting point of the Loop of LinkedList - https://leetcode.com/problems/linked-list-cycle-ii/, 1
+Flattening of a LinkedList - https://practice.geeksforgeeks.org/problems/flattening-a-linked-list/1, 1
+Rotate a LinkedList - https://leetcode.com/problems/rotate-list/description/, 1
+Clone a Linked List with random and next pointer - https://leetcode.com/problems/copy-list-with-random-pointer/, 1
+3 sum - https://leetcode.com/problems/3sum/, 1
+Trapping Rainwater - https://leetcode.com/problems/trapping-rain-water/, 1
+Remove Duplicate from Sorted array - https://leetcode.com/problems/remove-duplicates-from-sorted-array/, 1
+Max consecutive ones - https://leetcode.com/problems/max-consecutive-ones/, 1
+N meetings in one room - https://practice.geeksforgeeks.org/problems/n-meetings-in-one-room-1587115620/1, 1
+Minimum number of platforms required for a railway - https://practice.geeksforgeeks.org/problems/minimum-platforms-1587115620/1#, 1
+Job sequencing Problem - https://practice.geeksforgeeks.org/problems/job-sequencing-problem-1587115620/1#, 1
+Fractional Knapsack Problem - https://practice.geeksforgeeks.org/problems/fractional-knapsack-1587115620/1, 1
+Greedy algorithm to find minimum number of coins - https://www.geeksforgeeks.org/find-minimum-number-of-coins-that-make-a-change/, 1
+Activity Selection (it is the same as N meeting in one room) - https://practice.geeksforgeeks.org/problems/n-meetings-in-one-room-1587115620/1, 1
+Subset Sums - https://practice.geeksforgeeks.org/problems/subset-sums2234/1, 1
+Subset-II - https://leetcode.com/problems/subsets-ii/, 1
+Combination sum-1 - https://leetcode.com/problems/combination-sum/, 1
+Combination sum-2 - https://leetcode.com/problems/combination-sum-ii/, 1
+Palindrome Partitioning - https://leetcode.com/problems/palindrome-partitioning/, 1
+K-th permutation Sequence - https://leetcode.com/problems/permutation-sequence/, 1
+Print all permutations of a string/array - https://leetcode.com/problems/permutations/, 1
+N queens Problem - https://leetcode.com/problems/n-queens/, 1
+Sudoko Solver - https://leetcode.com/problems/sudoku-solver/, 1
+M Coloring Problem - https://practice.geeksforgeeks.org/problems/m-coloring-problem-1587115620/1#, 1
+Rat in a Maze - https://practice.geeksforgeeks.org/problems/rat-in-a-maze-problem/1, 1
+Word Break (print all ways) - https://bit.ly/3FxgW92, 1
+The N-th root of an integer - https://bit.ly/3rj7Ib1, 1
+Matrix Median - https://www.codingninjas.com/codestudio/problems/median-of-a-row-wise-sorted-matrix_1115473?utm_source=striver&utm_medium=website&utm_campaign=a_zcoursetuf, 1
+Find the element that appears once in a sorted array$ and the rest element appears twice (Binary search) - https://leetcode.com/problems/single-element-in-a-sorted-array/, 1
+Search element in a sorted and rotated array/ find pivot where it is rotated - https://leetcode.com/problems/search-in-rotated-sorted-array/, 1
+Median of 2 sorted arrays - https://leetcode.com/problems/median-of-two-sorted-arrays/, 1
+K-th element of two sorted arrays - https://practice.geeksforgeeks.org/problems/k-th-element-of-two-sorted-array1317/1, 1
+Allocate Minimum Number of Pages - https://www.interviewbit.com/problems/allocate-books/, 1
+Aggressive Cows - https://www.spoj.com/problems/AGGRCOW/, 1
+Max heap$ Min Heap Implementation (Only for interviews) - https://www.codingninjas.com/codestudio/problems/min-heap_4691801?topList=striver-sde-sheet-problems&utm_source=striver&utm_medium=website, 1
+Kth Largest Element - https://leetcode.com/problems/kth-largest-element-in-an-array/, 1
+Maximum Sum Combination - https://www.interviewbit.com/problems/maximum-sum-combinations/, 1
+Find Median from Data Stream - https://leetcode.com/problems/find-median-from-data-stream/, 1
+Merge K sorted arrays - https://www.codingninjas.com/codestudio/problems/merge-k-sorted-arrays_975379, 1
+K most frequent elements - https://leetcode.com/problems/top-k-frequent-elements/, 1
+Implement Stack using Arrays - https://www.codingninjas.com/studio/problems/stack-implementation-using-array_3210209?utm_source=striver&utm_medium=website&utm_campaign=a_zcoursetuf, 1
+Implement Queue using Arrays - https://www.codingninjas.com/codestudio/problems/implement-queue-using-arrays_8390825?utm_source=striver&utm_medium=website&utm_campaign=a_zcoursetuf, 1
+Implement Stack using Queue (using single queue) - https://leetcode.com/problems/implement-stack-using-queues/, 1
+Implement Queue using Stack (0(1) amortized method) - https://leetcode.com/problems/implement-queue-using-stacks/, 1
+Check for balanced parentheses - https://leetcode.com/problems/valid-parentheses/, 1
+Next Greater Element - https://leetcode.com/problems/next-greater-element-i/, 1
+Sort a Stack - https://bit.ly/3nptF7k, 1
+Next Smaller Element - https://www.interviewbit.com/problems/nearest-smaller-element/, 1
+LRU cache (IMPORTANT) - https://leetcode.com/problems/lru-cache/, 1
+LFU cache - https://leetcode.com/problems/lfu-cache/, 1
+Largest rectangle in a histogram - https://leetcode.com/problems/largest-rectangle-in-histogram/, 1
+Sliding Window maximum - https://leetcode.com/problems/sliding-window-maximum/, 1
+Implement Min Stack - https://leetcode.com/problems/min-stack/, 1
+Rotten Orange (Using BFS) - https://leetcode.com/problems/rotting-oranges/, 1
+Stock span problem - https://leetcode.com/problems/online-stock-span/, 1
+Find the maximum of minimums of every window size - https://bit.ly/3zUYLZz, 1
+The Celebrity Problem - https://leetcode.com/accounts/login/?next=/problems/find-the-celebrity/, 1
+Reverse Words in a String - https://leetcode.com/problems/reverse-words-in-a-string/, 1
+Longest Palindrome in a string - https://leetcode.com/problems/longest-palindromic-substring/, 1
+Roman Number to Integer and vice versa - https://leetcode.com/problems/roman-to-integer/, 1
+Implement ATOI/STRSTR - https://leetcode.com/problems/string-to-integer-atoi/, 1
+Longest Common Prefix - https://leetcode.com/problems/longest-common-prefix/, 1
+Rabin Karp - https://leetcode.com/problems/repeated-string-match/discuss/416144/Rabin-Karp-algorithm-C%2B%2B-implementation, 1
+Z-Function - https://leetcode.com/problems/implement-strstr/, 1
+KMP algo / LPS(pi) array - https://leetcode.com/problems/implement-strstr/, 1
+Minimum characters needed to be inserted in the beginning to make it palindromic - https://www.interviewbit.com/problems/minimum-characters-required-to-make-a-string-palindromic/, 1
+Check for Anagrams - https://leetcode.com/problems/valid-anagram/, 1
+Count and say - https://leetcode.com/problems/count-and-say/, 1
+Compare version numbers - https://leetcode.com/problems/compare-version-numbers/, 1
+Inorder Traversal - https://leetcode.com/problems/binary-tree-inorder-traversal/, 1
+Preorder Traversal - https://leetcode.com/problems/binary-tree-preorder-traversal/, 1
+Postorder Traversal - https://leetcode.com/problems/binary-tree-postorder-traversal/, 1
+Morris Inorder Traversal - https://leetcode.com/problems/binary-tree-inorder-traversal/, 1
+Morris Preorder Traversal - https://www.codingninjas.com/codestudio/problems/preorder-traversal_3838888?topList=striver-sde-sheet-problems&utm_source=striver&utm_medium=website, 1
+LeftView Of Binary Tree - https://practice.geeksforgeeks.org/problems/left-view-of-binary-tree/1, 1
+Bottom View of Binary Tree - https://practice.geeksforgeeks.org/problems/bottom-view-of-binary-tree/1, 1
+Top View of Binary Tree - https://practice.geeksforgeeks.org/problems/top-view-of-binary-tree/1, 1
+Preorder inorder postorder in a single traversal - https://bit.ly/3rlXpTX, 1
+Vertical order traversal - https://leetcode.com/problems/vertical-order-traversal-of-a-binary-tree/, 1
+Root to Node Path in Binary Tree - https://www.codingninjas.com/studio/problems/all-root-to-leaf-paths-in-binary-tree._983599?utm_source=striver&utm_medium=website&utm_campaign=a_zcoursetuf, 1
+Max width of a Binary Tree - https://leetcode.com/problems/maximum-width-of-binary-tree/, 1
+Level order Traversal / Level order traversal in spiral form - https://leetcode.com/problems/binary-tree-level-order-traversal/, 1
+Height of a Binary Tree - https://leetcode.com/problems/maximum-depth-of-binary-tree/, 1
+Diameter of Binary Tree - https://leetcode.com/problems/diameter-of-binary-tree/, 1
+Check if the Binary tree is height-balanced or not - https://leetcode.com/problems/balanced-binary-tree/, 1
+LCA in Binary Tree - https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/, 1
+Check if two trees are identical or not - https://leetcode.com/problems/same-tree/, 1
+Zig Zag Traversal of Binary Tree - https://leetcode.com/problems/binary-tree-zigzag-level-order-traversal/, 1
+Boundary Traversal of Binary Tree - https://leetcode.com/problems/boundary-of-binary-tree/, 1
+Maximum path sum - https://leetcode.com/problems/binary-tree-maximum-path-sum/, 1
+Construct Binary Tree from inorder and preorder - https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/, 1
+Construct Binary Tree from Inorder and Postorder - https://leetcode.com/problems/construct-binary-tree-from-inorder-and-postorder-traversal/, 1
+Symmetric Binary Tree - https://leetcode.com/problems/symmetric-tree/, 1
+Flatten Binary Tree to LinkedList - https://leetcode.com/problems/flatten-binary-tree-to-linked-list/, 1
+Check if Binary Tree is the mirror of itself or not - https://practice.geeksforgeeks.org/problems/mirror-tree/1, 1
+Check for Children Sum Property - https://www.codingninjas.com/studio/problems/children-sum-property_8357239?utm_source=striver&utm_medium=website&utm_campaign=a_zcoursetuf, 1
+Populate Next Right pointers of Tree - https://leetcode.com/problems/populating-next-right-pointers-in-each-node/, 1
+Search given Key in BST - https://leetcode.com/problems/search-in-a-binary-search-tree/, 1
+Construct BST from given keys - https://leetcode.com/problems/convert-sorted-array-to-binary-search-tree/, 1
+Construct a BST from a preorder traversal - https://leetcode.com/problems/construct-binary-search-tree-from-preorder-traversal/, 1
+Check is a BT is BST or not - https://leetcode.com/problems/validate-binary-search-tree/, 1
+Find LCA of two nodes in BST - https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-search-tree/, 1
+Find the inorder predecessor/successor of a given Key in BST. - https://practice.geeksforgeeks.org/problems/predecessor-and-successor/1, 1
+Floor in a BST - https://www.codingninjas.com/codestudio/problems/floor-from-bst_920457?source=youtube&campaign=Striver_Tree_Videos&utm_source=youtube&utm_medium=affiliate&utm_campaign=Striver_Tree_Videos, 1
+Ceil in a BST - https://www.codingninjas.com/codestudio/problems/ceil-from-bst_920464?source=youtube&campaign=Striver_Tree_Videos&utm_source=youtube&utm_medium=affiliate&utm_campaign=Striver_Tree_Videos, 1
+Find K-th smallest element in BST - https://leetcode.com/problems/kth-smallest-element-in-a-bst/, 1
+Find K-th largest element in BST - https://practice.geeksforgeeks.org/problems/kth-largest-element-in-bst/1, 1
+Find a pair with a given sum in BST - https://leetcode.com/problems/two-sum-iv-input-is-a-bst/, 1
+BST iterator - https://leetcode.com/problems/binary-search-tree-iterator/, 1
+Size of the largest BST in a Binary Tree - https://leetcode.com/problems/maximum-sum-bst-in-binary-tree/, 1
+Serialize and deserialize Binary Tree - https://leetcode.com/problems/serialize-and-deserialize-binary-tree/, 1
+Binary Tree to Double Linked List - https://leetcode.com/problems/flatten-binary-tree-to-linked-list/, 1
+Find median in a stream of running integers. - https://leetcode.com/problems/find-median-from-data-stream/, 1
+K-th largest element in a stream. - https://leetcode.com/problems/kth-largest-element-in-a-stream/, 1
+Distinct numbers in Window. - https://www.interviewbit.com/problems/distinct-numbers-in-window/, 1
+K-th largest element in an unsorted array. - https://leetcode.com/problems/kth-largest-element-in-an-array/, 1
+Flood-fill Algorithm - https://leetcode.com/problems/flood-fill/, 1
+Clone a graph (Not that easy as it looks) - https://leetcode.com/problems/clone-graph/, 1
+DFS - https://practice.geeksforgeeks.org/problems/depth-first-traversal-for-a-graph/1, 1
+BFS - https://practice.geeksforgeeks.org/problems/bfs-traversal-of-graph/1, 1
+Detect A cycle in Undirected Graph using BFS - https://leetcode.com/problems/course-schedule/, 1
+Detect A cycle in Undirected Graph using DFS - https://leetcode.com/problems/course-schedule/, 1
+Detect A cycle in a Directed Graph using DFS - https://leetcode.com/problems/course-schedule/, 1
+Detect A cycle in a Directed Graph using BFS - https://leetcode.com/problems/course-schedule/, 1
+Topological Sort BFS - https://practice.geeksforgeeks.org/problems/topological-sort/1, 1
+Topological Sort DFS - https://practice.geeksforgeeks.org/problems/topological-sort/1, 1
+Number of islands(Do in Grid and Graph Both) - https://leetcode.com/problems/number-of-islands/, 1
+Bipartite Check using BFS - https://leetcode.com/problems/is-graph-bipartite/, 1
+Bipartite Check using DFS - https://leetcode.com/problems/is-graph-bipartite/, 1
+Strongly Connected Component(using KosaRaju's algo) - https://leetcode.com/problems/maximum-number-of-non-overlapping-substrings/discuss/766485/kosaraju-algorithm-on, 1
+Dijkstra's Algorithm - https://practice.geeksforgeeks.org/problems/implementing-dijkstra-set-1-adjacency-matrix/1, 1
+Bellman-Ford Algo - https://practice.geeksforgeeks.org/problems/distance-from-the-source-bellman-ford-algorithm/0/?fbclid=IwAR2_lL0T84DnciLyzMTQuVTMBOi82nTWNLuXjUgahnrtBgkphKiYk6xcyJU, 1
+Floyd Warshall Algorithm - https://practice.geeksforgeeks.org/problems/implementing-floyd-warshall2042/1, 1
+MST using Prim's Algo - https://practice.geeksforgeeks.org/problems/minimum-spanning-tree/1, 1
+MST using Kruskal's Algo - https://practice.geeksforgeeks.org/problems/minimum-spanning-tree/1, 1
+Max Product Subarray - https://leetcode.com/problems/maximum-product-subarray/, 1
+Longest Increasing Subsequence - https://leetcode.com/problems/longest-increasing-subsequence/, 1
+Longest Common Subsequence - https://leetcode.com/problems/longest-common-subsequence/, 1
+0-1 Knapsack - https://bit.ly/3FvHbMO, 1
+Edit Distance - https://leetcode.com/problems/edit-distance/, 1
+Maximum sum increasing subsequence - https://practice.geeksforgeeks.org/problems/maximum-sum-increasing-subsequence4749/1, 1
+Matrix Chain Multiplication - https://practice.geeksforgeeks.org/problems/matrix-chain-multiplication0303/1, 1
+Minimum sum path in the matrix$ (count paths and similar type do$ also backtrack to find the Minimum path) - https://leetcode.com/problems/minimum-path-sum/, 1
+Coin change - https://leetcode.com/problems/coin-change/, 1
+Subset Sum - https://leetcode.com/problems/partition-equal-subset-sum/, 1
+Rod Cutting - https://leetcode.com/problems/minimum-cost-to-cut-a-stick/, 1
+Egg Dropping - https://practice.geeksforgeeks.org/problems/egg-dropping-puzzle-1587115620/1, 1
+Word Break - https://leetcode.com/problems/word-break/, 1
+Palindrome Partitioning (MCM Variation) - https://practice.geeksforgeeks.org/problems/palindromic-patitioning4845/1, 1
+Maximum profit in Job scheduling - https://practice.geeksforgeeks.org/problems/job-sequencing-problem-1587115620/1, 1
+Implement Trie (Prefix Tree) - https://leetcode.com/problems/implement-trie-prefix-tree/, 1
+Implement Trie - 2 (Prefix Tree) - https://bit.ly/3qwT4OL, 1
+Longest String with All Prefixes - https://bit.ly/3n3kedU, 1
+Number of Distinct Substrings in a String - https://bit.ly/3ocRQW0, 1
+Power Set (this is very important) - https://practice.geeksforgeeks.org/problems/power-set4302/1#, 1
+Maximum XOR of two numbers in an array - https://leetcode.com/problems/maximum-xor-of-two-numbers-in-an-array/, 1
+Maximum XOR With an Element From Array - https://leetcode.com/problems/maximum-xor-with-an-element-from-array/, 1"""
 ROULETTE_COPY_LISTS = {"roulette_morning": ROULETTE_MORNING_CLIPBOARD, "roulette_physical_care": ROULETTE_PHYSICAL_CARE,
                        "roulette_fruit": ROULETTE_FRUITS, "roulette_alternatives": ROULETTE_ALTERNATIVES,
-                       "roulette_gentle": ROULETTE_GENTLE}
+                       "roulette_gentle": ROULETTE_GENTLE, "roulette_dsa": ROULETTE_DSA}
 
 # launching one of these (keyed by app, or by activity) shows a reminder card with one-tap next steps: optionally open a
 # companion app, then the roulette with its list. A phone browser allows one new tab per tap, so each step is its own tap.
@@ -406,7 +600,7 @@ ROULETTE_COPY_ACTIVITIES = list(ROULETTE_COPY_LISTS)
 
 # apps whose launches count as quad 2 time by default, without tapping the quad2 mode ("*" = every mode), and keep their
 # calming weights: Headspace and the reading apps. Kindle's learning mode is not in the list (it is its own thing).
-QUAD2_DEFAULT = {"headspace": "*", "reading": "*", "libby": "*", "google play books": "*", "poetry foundation": "*",
+QUAD2_DEFAULT = {"headspace": "*", "reading": "*", "libby": "*", "readera": "*", "google play books": "*", "poetry foundation": "*",
                  "audible": "*", "storytel": "*", "kindle": ["kindle_reading", "kindle_bedtime", "calm_reading"]}
 
 # streaming (OTT) apps: when the real length of a session is unknown, assume this long instead of the default 20 min
@@ -477,6 +671,7 @@ APPS = {
     "claude": (["claude"], "https://claude.ai/", "ai_chat", ["ai_chat"]),
     "gemini": (["gemini"], "https://gemini.google.com/", "ai_chat", ["ai_chat"]),
     "perplexity": (["perplexity"], "https://www.perplexity.ai/", "ai_chat", ["ai_chat"]),
+    "github": (["github"], "https://github.com/", "creative_work", ["creative_work"]),
     "copilot": (["github copilot", "copilot"], "https://github.com/copilot", "ai_chat", ["ai_chat"]),
     "medium": (["medium"], "https://medium.com/", "long_articles", ["long_articles"]),
     "substack": (["substack"], "https://substack.com/", "long_articles", ["long_articles"]),
@@ -524,10 +719,12 @@ APPS = {
     "forest": (["forest"], "https://www.forestapp.cc/", "screen_timer", ["screen_timer"]),
     "signal": (["signal"], f"https://signal.me/#p/+{MESSAGE_PHONE}", "trusted_msg", ["trusted_msg"]),
     "reading": (["reading", "physical book", "book"], "", "reading", ["reading", "reading_bedtime"]),
+    "readera": (["readera", "read era"], "https://play.google.com/store/apps/details?id=org.readera", "calm_reading", ["calm_reading"]),
     "play store": (["google play store", "play store", "playstore"], "https://play.google.com/store/apps", "shopping", ["shopping"]),
     "app store": (["apple app store", "app store", "appstore"], "https://apps.apple.com/", "shopping", ["shopping"]),
     "sudoku": (["sudoku"], "https://play.google.com/store/apps/details?id=com.cronoprice.sudoku", "puzzle_game", ["puzzle_game"]),
     "vscode": (["vscode", "vs code", "visual studio code", "code"], "https://vscode.dev/", "creative_work", ["creative_work"]),
+    "vercel": (["vercel"], "https://vercel.com/", "creative_work", ["creative_work"]),
     "davinci resolve": (["davinci resolve", "davinci", "resolve"], "https://www.blackmagicdesign.com/products/davinciresolve", "creative_work", ["creative_work"]),
     "cal ai": (["cal ai", "calai", "calorie tracker"], "https://www.calai.app/", "utility_task", ["utility_task"]),
     "zepp": (["zepp", "amazfit"], "https://www.zepp.com/", "utility_task", ["utility_task"]),
@@ -563,7 +760,7 @@ APPS = {
     "paytm": (["paytm"], "https://paytm.com/", "utility_task", ["utility_task"]),
     "rapido": (["rapido"], "https://play.google.com/store/apps/details?id=com.rapido.passenger", "utility_task", ["utility_task"]),
     "google maps": (["google maps", "maps"], "https://www.google.com/maps", "utility_task", ["utility_task"]),
-    "roulette": (["roulette"], ROULETTE_URL, "roulette", ["roulette", "roulette_morning", "roulette_physical_care", "roulette_fruit", "roulette_alternatives", "roulette_gentle"]),
+    "roulette": (["roulette"], ROULETTE_URL, "roulette", ["roulette", "roulette_morning", "roulette_physical_care", "roulette_fruit", "roulette_alternatives", "roulette_gentle", "roulette_dsa"]),
     # --- dummy launches (no url: nothing opens, the event is just logged) ---
     "sleep": (["going to sleep", "go to sleep", "sleep", "bed"], "", "going_to_sleep", ["going_to_sleep"]),
     "back to work": (["going back to work", "back to work", "work"], "", "back_to_work", ["back_to_work"]),
@@ -572,6 +769,7 @@ APPS = {
     "lunch": (["lunch"], "", "lunch", ["lunch"]),
     "dinner": (["dinner"], "", "dinner", ["dinner"]),
     "7-habits": (["7-habits", "7 habits", "seven habits"], "https://mental-roulette.vercel.app/", "habits_mental", ["habits_mental"]),
+    "weekly compass": (["weekly compass", "compass"], "https://weekly-compass-7-habits.vercel.app/compass", "weekly_planning", ["weekly_planning"]),
 }
 
 # --- doomscroll mode on the infinite-scroll apps, same as in the browsers: the shared "doomscroll" activity (weight 8,
@@ -595,12 +793,12 @@ QUAD2_WEIGHTS = {
     0: ["calm", "headspace", "medito", "insight timer", "mynoise", "breathwrk", "ucla mindful", "spotify", "youtube music",
         "apple music", "timer", "forest", "clock", "protein breakfast", "protein lunch", "protein snacks", "protein dinner",
         "breakfast", "lunch", "dinner", "pickleball", "gym", "walk", "surya namaskar", "guitar", "drink water", "travel log",
-        "reading", "7-habits", "gita a day", "roulette", "back to work"],
-    1: ["kindle", "libby", "google play books", "poetry foundation", "audible", "storytel", "google keep", "simplenote",
+        "reading", "7-habits", "weekly compass", "gita a day", "roulette", "back to work"],
+    1: ["kindle", "libby", "readera", "google play books", "poetry foundation", "audible", "storytel", "google keep", "simplenote",
         "notion", "day one", "daylio", "bearable", "how we feel", "down dog", "yoga with adriene", "unsplash", "google photos",
         "bbc earth", "alltrails", "scholar", "calendar", "files", "settings", "calculator", "camera", "weather", "phone",
         "contacts", "messages", "video recording", "cal ai", "zepp", "railone", "m-indicator", "gpay", "phonepe", "paytm", "rapido", "google maps"],
-    2: ["sudoku", "vscode", "davinci resolve", "gmail", "chatgpt", "claude", "gemini", "perplexity", "copilot", "medium", "substack", "wikipedia", "signal"],
+    2: ["sudoku", "vscode", "github", "vercel", "davinci resolve", "gmail", "chatgpt", "claude", "gemini", "perplexity", "copilot", "medium", "substack", "wikipedia", "signal"],
     3: ["chrome", "brave", "duckduckgo", "linkedin", "whatsapp", "telegram", "messenger", "imessage", "slack", "teams", "discord",
         "youtube", "pinterest", "amazon", "flipkart", "myntra", "ajio", "blinkit", "swiggy", "zomato", "play store", "app store"],
     4: ["google news", "inshorts", "ndtv", "bbc news", "reddit", "facebook", "netflix", "prime video", "hotstar", "sonyliv",
@@ -650,7 +848,7 @@ ANDROID_PACKAGES = {
     "swiggy": ["in.swiggy.android"], "zomato": ["com.application.zomato"], "pinterest": ["com.pinterest"],
     "spotify": ["com.spotify.music"], "youtube music": ["com.google.android.apps.youtube.music"], "apple music": ["com.apple.android.music"],
     "calm": ["com.calm.android"], "headspace": ["com.getsomeheadspace.android"], "medito": ["meditofoundation.medito"], "insight timer": ["com.spotlightsix.zentimerlite2"],
-    "libby": ["com.overdrive.mobile.android.libby"], "google play books": ["com.google.android.apps.books"], "audible": ["com.audible.application"], "storytel": ["grit.storytel.app"],
+    "libby": ["com.overdrive.mobile.android.libby"], "readera": ["org.readera"], "github": ["com.github.android"], "google play books": ["com.google.android.apps.books"], "audible": ["com.audible.application"], "storytel": ["grit.storytel.app"],
     "google keep": ["com.google.android.keep"], "simplenote": ["com.automattic.simplenote"], "notion": ["notion.id"], "day one": ["com.dayoneapp.dayone"],
     "daylio": ["net.daylio"], "bearable": ["com.bearable"], "how we feel": ["org.howwefeel.moodmeter"],
     "google photos": ["com.google.android.apps.photos"], "alltrails": ["com.alltrails.alltrails"], "down dog": ["com.downdogapp"], "forest": ["cc.forestapp"],

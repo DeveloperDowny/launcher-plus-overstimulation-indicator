@@ -89,7 +89,7 @@ const BANDS: [number, string, string][] = [[25, "calm", "Plenty of room. Go ahea
   [75, "loaded", "Getting heavy. A break would help."], [100, "frayed", "Overstimulated. Stop adding input; take a break."]];
 const MIN = 60000;
 const COPY_MODE_NAMES: Record<string, string> = { roulette_morning: "Morning reflections", roulette_physical_care: "Physical care", roulette_fruit: "Fruits for the train",
-  roulette_alternatives: "Things to do instead", roulette_gentle: "Gentle ideas" };
+  roulette_alternatives: "Things to do instead", roulette_gentle: "Gentle ideas", roulette_dsa: "DSA problems" };
 const AUTO_NUDGE_KEYS = ["morning_roulette", "frayed_roulette", "doomscroll_roulette"];
 
 // ---------- helpers ----------
