@@ -130,7 +130,7 @@ const scoringVersion = '2026-11-cap-glance';
 const bands = [(25, 'calm', 'Plenty of room. Go ahead.'), (50, 'steady', "Fine, but you're warming up."),
   (75, 'loaded', 'Getting heavy. A break would help.'), (100, 'frayed', 'Overstimulated. Stop adding input; take a break.')];
 const _copyModeNames = {'roulette_morning': 'Morning reflections', 'roulette_physical_care': 'Physical care', 'roulette_fruit': 'Fruits for the train',
-  'roulette_alternatives': 'Things to do instead', 'roulette_gentle': 'Gentle ideas'};
+  'roulette_alternatives': 'Things to do instead', 'roulette_gentle': 'Gentle ideas', 'roulette_dsa': 'DSA problems'};
 const _autoNudgeKeys = ['morning_roulette', 'frayed_roulette', 'doomscroll_roulette'];
 const _weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
 
